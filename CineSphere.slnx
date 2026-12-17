@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="CineSphere.BusinessLayer/CineSphere.BusinessLayer.csproj" />
+  <Project Path="CineSphere.DataAccessLayer/CineSphere.DataAccessLayer.csproj" />
+  <Project Path="CineSphere.EntityLayer/CineSphere.EntityLayer.csproj" />
+  <Project Path="CineSphere.PresentationLayer/CineSphere.PresentationLayer.csproj" />
+</Solution>
