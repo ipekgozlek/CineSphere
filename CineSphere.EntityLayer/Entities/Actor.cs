@@ -4,7 +4,7 @@ using System.Text;
 
 namespace CineSphere.EntityLayer.Entities
 {
-    public class Actor
+    public class Review
     {
         public int ActorId { get; set; }
         public string ActorName { get; set; }
