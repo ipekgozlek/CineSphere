@@ -1,0 +1,423 @@
+﻿@{
+    Layout = "~/Areas/Admin/Views/AdminLayout/Index.cshtml";
+}
+<main class="page" id="main">
+    <div class="page-header">
+        <div>
+            <h1 class="page-header__title">Categories</h1>
+            <p class="page-header__text">Manage the genres used across your movie and TV catalogue.</p>
+        </div>
+        <button class="btn-ui btn-ui--primary" type="button" id="newCategory"><i class="bi bi-plus-lg" aria-hidden="true"></i>New Category</button>
+    </div>
+
+    <dl class="stats">
+        <div class="stats__item"><dt>Total Categories</dt><dd data-stat="total">12</dd></div>
+        <div class="stats__item"><dt>Active Categories</dt><dd data-stat="active">10</dd></div>
+        <div class="stats__item"><dt>Inactive Categories</dt><dd data-stat="inactive">2</dd></div>
+        <div class="stats__item"><dt>Total Titles</dt><dd data-stat="titles">248</dd></div>
+    </dl>
+
+    <section class="table-card" aria-labelledby="tableCaption">
+        <div class="table-toolbar">
+            <div class="table-toolbar__search">
+                <label class="visually-hidden" for="categorySearch">Search categories</label>
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input class="form-control" type="search" id="categorySearch" placeholder="Search categories" autocomplete="off">
+            </div>
+            <label class="visually-hidden" for="statusFilter">Status</label>
+            <select class="form-select table-toolbar__select" id="statusFilter">
+                <option value="all" selected>All statuses</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+            </select>
+            <label class="visually-hidden" for="sortBy">Sort by</label>
+            <select class="form-select table-toolbar__select" id="sortBy">
+                <option value="name-asc" selected>Sort by: Name A–Z</option>
+                <option value="name-desc">Sort by: Name Z–A</option>
+                <option value="titles-desc">Sort by: Most titles</option>
+                <option value="movies-desc">Sort by: Most movies</option>
+                <option value="shows-desc">Sort by: Most TV shows</option>
+                <option value="updated-desc">Sort by: Last updated</option>
+            </select>
+            <div class="table-toolbar__end">
+                <p class="table-toolbar__selected" id="selectedCount" role="status"></p>
+                <div class="dropdown">
+                    <button class="btn-ui btn-ui--outline" type="button" id="bulkButton" data-bs-toggle="dropdown" aria-expanded="false" disabled>Bulk actions<i class="bi bi-chevron-down" aria-hidden="true"></i></button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><button class="dropdown-item" type="button" data-bulk="activate"><i class="bi bi-play-circle" aria-hidden="true"></i>Activate</button></li>
+                        <li><button class="dropdown-item" type="button" data-bulk="deactivate"><i class="bi bi-pause-circle" aria-hidden="true"></i>Deactivate</button></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><button class="dropdown-item dropdown-item--danger" type="button" data-bulk="delete"><i class="bi bi-trash3" aria-hidden="true"></i>Delete selected</button></li>
+                    </ul>
+                </div>
+                <button class="btn-ui btn-ui--outline" type="button" id="exportButton"><i class="bi bi-download" aria-hidden="true"></i>Export</button>
+            </div>
+        </div>
+
+        <div class="table-scroll">
+            <table class="data-table" id="categoryTable">
+                <caption class="visually-hidden" id="tableCaption">Categories</caption>
+                <thead>
+                    <tr>
+                        <th class="col-select" scope="col"><input class="form-check-input" type="checkbox" id="selectPage" aria-label="Select all categories on this page"></th>
+                        <th class="col-category" scope="col">Category</th>
+                        <th class="col-num" scope="col">Movies</th>
+                        <th class="col-num" scope="col">TV Shows</th>
+                        <th class="col-status" scope="col">Status</th>
+                        <th class="col-updated" scope="col">Last Updated</th>
+                        <th class="col-actions" scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody id="categoryRows">
+                    <tr data-id="1" data-name="Action" data-icon="bi-lightning-charge" data-movies="34" data-shows="9" data-status="active" data-updated="2026-12-18T16:42">
+                        <td class="col-select"><input class="form-check-input" type="checkbox" name="SelectedIds" value="1" aria-label="Select Action"></td>
+                        <th class="col-category" scope="row">
+                            <div class="category">
+                                <span class="category__icon" aria-hidden="true"><i class="bi bi-lightning-charge"></i></span>
+                                <span class="category__text">
+                                    <span class="category__name">Action</span>
+                                    <span class="category__slug">/genre/action</span>
+                                </span>
+                            </div>
+                        </th>
+                        <td class="col-num">34</td>
+                        <td class="col-num">9</td>
+                        <td class="col-status"><span class="status status--active">Active</span></td>
+                        <td class="col-updated"><time datetime="2026-12-18T16:42">Dec 18, 2026</time><span>Maya Demir</span></td>
+                        <td class="col-actions">
+                            <div class="dropdown">
+                                <button class="icon-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for Action"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><button class="dropdown-item" type="button" data-action="edit"><i class="bi bi-pencil" aria-hidden="true"></i>Edit Category</button></li>
+                                    <li><button class="dropdown-item" type="button" data-action="toggle"><i class="bi bi-pause-circle" aria-hidden="true"></i><span>Deactivate</span></button></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><button class="dropdown-item dropdown-item--danger" type="button" data-action="delete"><i class="bi bi-trash3" aria-hidden="true"></i>Delete Category</button></li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr data-id="2" data-name="Drama" data-icon="bi-mask" data-movies="29" data-shows="22" data-status="active" data-updated="2026-12-17T11:05">
+                        <td class="col-select"><input class="form-check-input" type="checkbox" name="SelectedIds" value="2" aria-label="Select Drama"></td>
+                        <th class="col-category" scope="row">
+                            <div class="category">
+                                <span class="category__icon" aria-hidden="true"><i class="bi bi-mask"></i></span>
+                                <span class="category__text">
+                                    <span class="category__name">Drama</span>
+                                    <span class="category__slug">/genre/drama</span>
+                                </span>
+                            </div>
+                        </th>
+                        <td class="col-num">29</td>
+                        <td class="col-num">22</td>
+                        <td class="col-status"><span class="status status--active">Active</span></td>
+                        <td class="col-updated"><time datetime="2026-12-17T11:05">Dec 17, 2026</time><span>Emre Kaya</span></td>
+                        <td class="col-actions">
+                            <div class="dropdown">
+                                <button class="icon-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for Drama"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><button class="dropdown-item" type="button" data-action="edit"><i class="bi bi-pencil" aria-hidden="true"></i>Edit Category</button></li>
+                                    <li><button class="dropdown-item" type="button" data-action="toggle"><i class="bi bi-pause-circle" aria-hidden="true"></i><span>Deactivate</span></button></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><button class="dropdown-item dropdown-item--danger" type="button" data-action="delete"><i class="bi bi-trash3" aria-hidden="true"></i>Delete Category</button></li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr data-id="3" data-name="Comedy" data-icon="bi-emoji-smile" data-movies="18" data-shows="14" data-status="active" data-updated="2026-12-15T09:30">
+                        <td class="col-select"><input class="form-check-input" type="checkbox" name="SelectedIds" value="3" aria-label="Select Comedy"></td>
+                        <th class="col-category" scope="row">
+                            <div class="category">
+                                <span class="category__icon" aria-hidden="true"><i class="bi bi-emoji-smile"></i></span>
+                                <span class="category__text">
+                                    <span class="category__name">Comedy</span>
+                                    <span class="category__slug">/genre/comedy</span>
+                                </span>
+                            </div>
+                        </th>
+                        <td class="col-num">18</td>
+                        <td class="col-num">14</td>
+                        <td class="col-status"><span class="status status--active">Active</span></td>
+                        <td class="col-updated"><time datetime="2026-12-15T09:30">Dec 15, 2026</time><span>Selin Aras</span></td>
+                        <td class="col-actions">
+                            <div class="dropdown">
+                                <button class="icon-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for Comedy"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><button class="dropdown-item" type="button" data-action="edit"><i class="bi bi-pencil" aria-hidden="true"></i>Edit Category</button></li>
+                                    <li><button class="dropdown-item" type="button" data-action="toggle"><i class="bi bi-pause-circle" aria-hidden="true"></i><span>Deactivate</span></button></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><button class="dropdown-item dropdown-item--danger" type="button" data-action="delete"><i class="bi bi-trash3" aria-hidden="true"></i>Delete Category</button></li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr data-id="4" data-name="Science Fiction" data-icon="bi-rocket-takeoff" data-movies="16" data-shows="8" data-status="active" data-updated="2026-12-14T18:12">
+                        <td class="col-select"><input class="form-check-input" type="checkbox" name="SelectedIds" value="4" aria-label="Select Science Fiction"></td>
+                        <th class="col-category" scope="row">
+                            <div class="category">
+                                <span class="category__icon" aria-hidden="true"><i class="bi bi-rocket-takeoff"></i></span>
+                                <span class="category__text">
+                                    <span class="category__name">Science Fiction</span>
+                                    <span class="category__slug">/genre/science-fiction</span>
+                                </span>
+                            </div>
+                        </th>
+                        <td class="col-num">16</td>
+                        <td class="col-num">8</td>
+                        <td class="col-status"><span class="status status--active">Active</span></td>
+                        <td class="col-updated"><time datetime="2026-12-14T18:12">Dec 14, 2026</time><span>Maya Demir</span></td>
+                        <td class="col-actions">
+                            <div class="dropdown">
+                                <button class="icon-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for Science Fiction"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><button class="dropdown-item" type="button" data-action="edit"><i class="bi bi-pencil" aria-hidden="true"></i>Edit Category</button></li>
+                                    <li><button class="dropdown-item" type="button" data-action="toggle"><i class="bi bi-pause-circle" aria-hidden="true"></i><span>Deactivate</span></button></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><button class="dropdown-item dropdown-item--danger" type="button" data-action="delete"><i class="bi bi-trash3" aria-hidden="true"></i>Delete Category</button></li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr data-id="5" data-name="Thriller" data-icon="bi-eye" data-movies="14" data-shows="10" data-status="active" data-updated="2026-12-12T14:55">
+                        <td class="col-select"><input class="form-check-input" type="checkbox" name="SelectedIds" value="5" aria-label="Select Thriller"></td>
+                        <th class="col-category" scope="row">
+                            <div class="category">
+                                <span class="category__icon" aria-hidden="true"><i class="bi bi-eye"></i></span>
+                                <span class="category__text">
+                                    <span class="category__name">Thriller</span>
+                                    <span class="category__slug">/genre/thriller</span>
+                                </span>
+                            </div>
+                        </th>
+                        <td class="col-num">14</td>
+                        <td class="col-num">10</td>
+                        <td class="col-status"><span class="status status--active">Active</span></td>
+                        <td class="col-updated"><time datetime="2026-12-12T14:55">Dec 12, 2026</time><span>Emre Kaya</span></td>
+                        <td class="col-actions">
+                            <div class="dropdown">
+                                <button class="icon-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for Thriller"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><button class="dropdown-item" type="button" data-action="edit"><i class="bi bi-pencil" aria-hidden="true"></i>Edit Category</button></li>
+                                    <li><button class="dropdown-item" type="button" data-action="toggle"><i class="bi bi-pause-circle" aria-hidden="true"></i><span>Deactivate</span></button></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><button class="dropdown-item dropdown-item--danger" type="button" data-action="delete"><i class="bi bi-trash3" aria-hidden="true"></i>Delete Category</button></li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr data-id="6" data-name="Horror" data-icon="bi-moon-stars" data-movies="11" data-shows="4" data-status="active" data-updated="2026-12-09T10:20">
+                        <td class="col-select"><input class="form-check-input" type="checkbox" name="SelectedIds" value="6" aria-label="Select Horror"></td>
+                        <th class="col-category" scope="row">
+                            <div class="category">
+                                <span class="category__icon" aria-hidden="true"><i class="bi bi-moon-stars"></i></span>
+                                <span class="category__text">
+                                    <span class="category__name">Horror</span>
+                                    <span class="category__slug">/genre/horror</span>
+                                </span>
+                            </div>
+                        </th>
+                        <td class="col-num">11</td>
+                        <td class="col-num">4</td>
+                        <td class="col-status"><span class="status status--active">Active</span></td>
+                        <td class="col-updated"><time datetime="2026-12-09T10:20">Dec 9, 2026</time><span>Selin Aras</span></td>
+                        <td class="col-actions">
+                            <div class="dropdown">
+                                <button class="icon-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for Horror"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><button class="dropdown-item" type="button" data-action="edit"><i class="bi bi-pencil" aria-hidden="true"></i>Edit Category</button></li>
+                                    <li><button class="dropdown-item" type="button" data-action="toggle"><i class="bi bi-pause-circle" aria-hidden="true"></i><span>Deactivate</span></button></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><button class="dropdown-item dropdown-item--danger" type="button" data-action="delete"><i class="bi bi-trash3" aria-hidden="true"></i>Delete Category</button></li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr data-id="7" data-name="Documentary" data-icon="bi-camera-reels" data-movies="6" data-shows="5" data-status="inactive" data-updated="2026-11-28T15:48">
+                        <td class="col-select"><input class="form-check-input" type="checkbox" name="SelectedIds" value="7" aria-label="Select Documentary"></td>
+                        <th class="col-category" scope="row">
+                            <div class="category">
+                                <span class="category__icon" aria-hidden="true"><i class="bi bi-camera-reels"></i></span>
+                                <span class="category__text">
+                                    <span class="category__name">Documentary</span>
+                                    <span class="category__slug">/genre/documentary</span>
+                                </span>
+                            </div>
+                        </th>
+                        <td class="col-num">6</td>
+                        <td class="col-num">5</td>
+                        <td class="col-status"><span class="status status--inactive">Inactive</span></td>
+                        <td class="col-updated"><time datetime="2026-11-28T15:48">Nov 28, 2026</time><span>Maya Demir</span></td>
+                        <td class="col-actions">
+                            <div class="dropdown">
+                                <button class="icon-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for Documentary"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><button class="dropdown-item" type="button" data-action="edit"><i class="bi bi-pencil" aria-hidden="true"></i>Edit Category</button></li>
+                                    <li><button class="dropdown-item" type="button" data-action="toggle"><i class="bi bi-play-circle" aria-hidden="true"></i><span>Activate</span></button></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><button class="dropdown-item dropdown-item--danger" type="button" data-action="delete"><i class="bi bi-trash3" aria-hidden="true"></i>Delete Category</button></li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr data-id="8" data-name="Animation" data-icon="bi-palette" data-movies="9" data-shows="6" data-status="active" data-updated="2026-12-05T13:03">
+                        <td class="col-select"><input class="form-check-input" type="checkbox" name="SelectedIds" value="8" aria-label="Select Animation"></td>
+                        <th class="col-category" scope="row">
+                            <div class="category">
+                                <span class="category__icon" aria-hidden="true"><i class="bi bi-palette"></i></span>
+                                <span class="category__text">
+                                    <span class="category__name">Animation</span>
+                                    <span class="category__slug">/genre/animation</span>
+                                </span>
+                            </div>
+                        </th>
+                        <td class="col-num">9</td>
+                        <td class="col-num">6</td>
+                        <td class="col-status"><span class="status status--active">Active</span></td>
+                        <td class="col-updated"><time datetime="2026-12-05T13:03">Dec 5, 2026</time><span>Can Yıldız</span></td>
+                        <td class="col-actions">
+                            <div class="dropdown">
+                                <button class="icon-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for Animation"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><button class="dropdown-item" type="button" data-action="edit"><i class="bi bi-pencil" aria-hidden="true"></i>Edit Category</button></li>
+                                    <li><button class="dropdown-item" type="button" data-action="toggle"><i class="bi bi-pause-circle" aria-hidden="true"></i><span>Deactivate</span></button></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><button class="dropdown-item dropdown-item--danger" type="button" data-action="delete"><i class="bi bi-trash3" aria-hidden="true"></i>Delete Category</button></li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr data-id="9" data-name="Romance" data-icon="bi-heart" data-movies="8" data-shows="3" data-status="active" data-updated="2026-12-01T17:36">
+                        <td class="col-select"><input class="form-check-input" type="checkbox" name="SelectedIds" value="9" aria-label="Select Romance"></td>
+                        <th class="col-category" scope="row">
+                            <div class="category">
+                                <span class="category__icon" aria-hidden="true"><i class="bi bi-heart"></i></span>
+                                <span class="category__text">
+                                    <span class="category__name">Romance</span>
+                                    <span class="category__slug">/genre/romance</span>
+                                </span>
+                            </div>
+                        </th>
+                        <td class="col-num">8</td>
+                        <td class="col-num">3</td>
+                        <td class="col-status"><span class="status status--active">Active</span></td>
+                        <td class="col-updated"><time datetime="2026-12-01T17:36">Dec 1, 2026</time><span>Selin Aras</span></td>
+                        <td class="col-actions">
+                            <div class="dropdown">
+                                <button class="icon-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for Romance"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><button class="dropdown-item" type="button" data-action="edit"><i class="bi bi-pencil" aria-hidden="true"></i>Edit Category</button></li>
+                                    <li><button class="dropdown-item" type="button" data-action="toggle"><i class="bi bi-pause-circle" aria-hidden="true"></i><span>Deactivate</span></button></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><button class="dropdown-item dropdown-item--danger" type="button" data-action="delete"><i class="bi bi-trash3" aria-hidden="true"></i>Delete Category</button></li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr data-id="10" data-name="Crime" data-icon="bi-fingerprint" data-movies="7" data-shows="5" data-status="active" data-updated="2026-12-11T08:47">
+                        <td class="col-select"><input class="form-check-input" type="checkbox" name="SelectedIds" value="10" aria-label="Select Crime"></td>
+                        <th class="col-category" scope="row">
+                            <div class="category">
+                                <span class="category__icon" aria-hidden="true"><i class="bi bi-fingerprint"></i></span>
+                                <span class="category__text">
+                                    <span class="category__name">Crime</span>
+                                    <span class="category__slug">/genre/crime</span>
+                                </span>
+                            </div>
+                        </th>
+                        <td class="col-num">7</td>
+                        <td class="col-num">5</td>
+                        <td class="col-status"><span class="status status--active">Active</span></td>
+                        <td class="col-updated"><time datetime="2026-12-11T08:47">Dec 11, 2026</time><span>Emre Kaya</span></td>
+                        <td class="col-actions">
+                            <div class="dropdown">
+                                <button class="icon-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for Crime"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><button class="dropdown-item" type="button" data-action="edit"><i class="bi bi-pencil" aria-hidden="true"></i>Edit Category</button></li>
+                                    <li><button class="dropdown-item" type="button" data-action="toggle"><i class="bi bi-pause-circle" aria-hidden="true"></i><span>Deactivate</span></button></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><button class="dropdown-item dropdown-item--danger" type="button" data-action="delete"><i class="bi bi-trash3" aria-hidden="true"></i>Delete Category</button></li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr data-id="11" data-name="Adventure" data-icon="bi-compass" data-movies="6" data-shows="2" data-status="active" data-updated="2026-11-24T12:15">
+                        <td class="col-select"><input class="form-check-input" type="checkbox" name="SelectedIds" value="11" aria-label="Select Adventure"></td>
+                        <th class="col-category" scope="row">
+                            <div class="category">
+                                <span class="category__icon" aria-hidden="true"><i class="bi bi-compass"></i></span>
+                                <span class="category__text">
+                                    <span class="category__name">Adventure</span>
+                                    <span class="category__slug">/genre/adventure</span>
+                                </span>
+                            </div>
+                        </th>
+                        <td class="col-num">6</td>
+                        <td class="col-num">2</td>
+                        <td class="col-status"><span class="status status--active">Active</span></td>
+                        <td class="col-updated"><time datetime="2026-11-24T12:15">Nov 24, 2026</time><span>Can Yıldız</span></td>
+                        <td class="col-actions">
+                            <div class="dropdown">
+                                <button class="icon-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for Adventure"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><button class="dropdown-item" type="button" data-action="edit"><i class="bi bi-pencil" aria-hidden="true"></i>Edit Category</button></li>
+                                    <li><button class="dropdown-item" type="button" data-action="toggle"><i class="bi bi-pause-circle" aria-hidden="true"></i><span>Deactivate</span></button></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><button class="dropdown-item dropdown-item--danger" type="button" data-action="delete"><i class="bi bi-trash3" aria-hidden="true"></i>Delete Category</button></li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr data-id="12" data-name="Fantasy" data-icon="bi-magic" data-movies="2" data-shows="0" data-status="inactive" data-updated="2026-11-19T10:02">
+                        <td class="col-select"><input class="form-check-input" type="checkbox" name="SelectedIds" value="12" aria-label="Select Fantasy"></td>
+                        <th class="col-category" scope="row">
+                            <div class="category">
+                                <span class="category__icon" aria-hidden="true"><i class="bi bi-magic"></i></span>
+                                <span class="category__text">
+                                    <span class="category__name">Fantasy</span>
+                                    <span class="category__slug">/genre/fantasy</span>
+                                </span>
+                            </div>
+                        </th>
+                        <td class="col-num">2</td>
+                        <td class="col-num">0</td>
+                        <td class="col-status"><span class="status status--inactive">Inactive</span></td>
+                        <td class="col-updated"><time datetime="2026-11-19T10:02">Nov 19, 2026</time><span>Maya Demir</span></td>
+                        <td class="col-actions">
+                            <div class="dropdown">
+                                <button class="icon-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for Fantasy"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><button class="dropdown-item" type="button" data-action="edit"><i class="bi bi-pencil" aria-hidden="true"></i>Edit Category</button></li>
+                                    <li><button class="dropdown-item" type="button" data-action="toggle"><i class="bi bi-play-circle" aria-hidden="true"></i><span>Activate</span></button></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><button class="dropdown-item dropdown-item--danger" type="button" data-action="delete"><i class="bi bi-trash3" aria-hidden="true"></i>Delete Category</button></li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="table-empty" id="tableEmpty" hidden>
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <p class="table-empty__title">No categories found</p>
+                <p>Try another search term or status.</p>
+                <button class="btn-ui btn-ui--outline" type="button" id="resetFilters">Reset filters</button>
+            </div>
+        </div>
+
+        <div class="table-footer">
+            <p class="table-footer__info" id="pageInfo" role="status">Showing 1–10 of 12 categories</p>
+            <div class="table-footer__end">
+                <label class="table-footer__size" for="pageSize">
+                    Rows per page
+                    <select class="form-select" id="pageSize">
+                        <option value="5">5</option>
+                        <option value="10" selected>10</option>
+                        <option value="25">25</option>
+                    </select>
+                </label>
+                <nav aria-label="Table pages">
+                    <ul class="pager" id="pager"></ul>
+                </nav>
+            </div>
+        </div>
+    </section>
+</main>

@@ -1,0 +1,30 @@
+﻿@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+@await Component.InvokeAsync("_AdminLayoutStyleComponentPartial")
+<body>
+
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="admin" id="admin">
+
+     
+        @await Component.InvokeAsync("_AdminLayoutSidebarComponentPartial")
+   
+
+        <div class="admin__main">
+
+            @await Component.InvokeAsync("_AdminLayoutNavbarComponentPartial")
+          
+            @RenderBody()
+          
+        </div>
+    </div>
+
+    @await Component.InvokeAsync("_AdminLayoutScriptComponentPartial")
+</body>
+</html>
+
+

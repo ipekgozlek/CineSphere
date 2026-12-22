@@ -10,12 +10,12 @@ namespace CineSphere.DataAccessLayer.Context
     {
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
-            optionsBuilder.UseSqlServer("Server=.;initial catalog=CineSphere;integrated security = true; trust server certificate = true");
-}
+            optionsBuilder.UseSqlServer("Server=.\\SQLEXPRESS;initial catalog=CineSphere;integrated security = true; trust server certificate = true");
+        }
 
         public DbSet<Category> Categories { get; set; }
         public DbSet<Review> Reviews { get; set; }
         public DbSet<Movie> Movies { get; set; }
-        public DbSet<Review> Actors { get; set; }
+        public DbSet<Actor> Actors { get; set; }
     }
 }

@@ -3,7 +3,7 @@
 
 namespace CineSphere.DataAccessLayer.Abstract
 {
-    public interface IActorDal : IGenericDal<Review>
+    public interface IActorDal : IGenericDal<Actor>
     {
     }
 }

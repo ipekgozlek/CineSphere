@@ -6,7 +6,7 @@ using System.Text;
 
 namespace CineSphere.BusinessLayer.Abstract
 {
-    public interface IActorService : IGenericService<Review>
+    public interface IActorService : IGenericService<Actor>
     {
     }
 }

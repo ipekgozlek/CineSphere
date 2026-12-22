@@ -1,0 +1,513 @@
+﻿<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+<!-- In MVC this block moves to wwwroot/js/admin-categories.js -->
+<script>
+    /* ==========================================================================
+       CineNova Content Studio: categories page
+       The rows in <tbody> are the data, as the server would render them. This
+       script reads them for search, filter, sort, paging, selection and export,
+       and changes them for create, update, activate, deactivate and delete.
+       ========================================================================== */
+    (() => {
+        'use strict';
+
+        const $ = (selector, root = document) => root.querySelector(selector);
+        const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+
+        const admin = $('#admin');
+        const tbody = $('#categoryRows');
+        const searchField = $('#categorySearch');
+        const statusFilter = $('#statusFilter');
+        const sortBy = $('#sortBy');
+        const pageSizeSelect = $('#pageSize');
+        const selectPage = $('#selectPage');
+        const currentEditor = $('.profile__name').textContent;
+
+        const state = { page: 1, selected: new Set() };
+
+        const rows = () => $$('tr', tbody);
+        const rowById = (id) => (`tr[data-id="{id}"]`, tbody);
+        const data = (row) => ({
+            id: row.dataset.id,
+            name: row.dataset.name,
+            movies: Number(row.dataset.movies),
+            shows: Number(row.dataset.shows),
+            active: row.dataset.status === 'active',
+            updated: row.dataset.updated
+        });
+        const plural = (count, one, many = `ones`) => `{count} ${count === 1 ? one : many}`;
+        const categoryWord = (count) => plural(count, 'category', 'categories');
+        const slugify = (text) => text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i')
+            .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        const afterFocusReturn = (callback) => setTimeout(callback, 0);
+
+        /* Toast ================================================================== */
+        const toastEl = $('#appToast');
+        const TOAST_ICONS = { success: 'bi-check-circle-fill', error: 'bi-x-circle-fill', warning: 'bi-exclamation-triangle-fill' };
+        const notify = (message, type = 'success') => {
+            toastEl.className = `toast app-toast${type === 'success' ? '' : ` app-toast--${type}`}`;
+            $('.app-toast__icon', toastEl).className = `bi ${TOAST_ICONS[type]} app-toast__icon`;
+            $('.app-toast__text', toastEl).textContent = message;
+            bootstrap.Toast.getOrCreateInstance(toastEl).show();
+        };
+
+        /* Sidebar ================================================================ */
+        const sidebar = $('#sidebar');
+        const toggle = $('#sidebarToggle');
+        const desktop = window.matchMedia('(min-width: 992px)');
+        const SIDEBAR_KEY = 'cinenova.studio.sidebarCollapsed';
+
+        const readCollapsed = () => {
+            try { return localStorage.getItem(SIDEBAR_KEY) === 'true'; } catch { return false; }
+        };
+
+        const setCollapsed = (collapsed) => {
+            admin.classList.toggle('is-collapsed', collapsed);
+            // Labels are hidden when collapsed, so each link shows its name on hover
+            $$('.sidebar__link', sidebar).forEach((link) => {
+                if (collapsed) link.title = link.dataset.label;
+                else link.removeAttribute('title');
+            });
+            syncToggle();
+            try { localStorage.setItem(SIDEBAR_KEY, String(collapsed)); } catch { /* private mode */ }
+        };
+
+        const syncToggle = () => {
+            if (desktop.matches) {
+                const collapsed = admin.classList.contains('is-collapsed');
+                toggle.setAttribute('aria-expanded', String(!collapsed));
+                toggle.setAttribute('aria-label', collapsed ? 'Expand navigation' : 'Collapse navigation');
+            } else {
+                toggle.setAttribute('aria-expanded', String(sidebar.classList.contains('show')));
+                toggle.setAttribute('aria-label', 'Open navigation');
+            }
+        };
+
+        toggle.addEventListener('click', () => {
+            if (desktop.matches) setCollapsed(!admin.classList.contains('is-collapsed'));
+            else bootstrap.Offcanvas.getOrCreateInstance(sidebar).toggle();
+        });
+        sidebar.addEventListener('shown.bs.offcanvas', syncToggle);
+        sidebar.addEventListener('hidden.bs.offcanvas', syncToggle);
+        desktop.addEventListener('change', syncToggle);
+        setCollapsed(readCollapsed());
+
+        $$('[data-sign-out]').forEach((button) => button.addEventListener('click', () => {
+            notify('Sign out is not connected in this demo', 'warning');
+        }));
+
+        /* Notifications ========================================================== */
+        $('#markRead').addEventListener('click', () => {
+            $$('.notifications__list .is-unread').forEach((item) => item.classList.remove('is-unread'));
+            const bell = $('#bellButton');
+            bell.classList.remove('has-unread');
+            bell.setAttribute('aria-label', 'Notifications');
+            $('#markRead').disabled = true;
+        });
+
+        /* Stats ================================================================== */
+        const renderStats = () => {
+            const all = rows().map(data);
+            const active = all.filter((item) => item.active).length;
+            $('[data-stat="total"]').textContent = all.length;
+            $('[data-stat="active"]').textContent = active;
+            $('[data-stat="inactive"]').textContent = all.length - active;
+            $('[data-stat="titles"]').textContent = all.reduce((sum, item) => sum + item.movies + item.shows, 0);
+        };
+
+        /* Search, filter, sort and paging ======================================== */
+        const SORTERS = {
+            'name-asc': (a, b) => a.name.localeCompare(b.name, 'en'),
+            'name-desc': (a, b) => b.name.localeCompare(a.name, 'en'),
+            'titles-desc': (a, b) => (b.movies + b.shows) - (a.movies + a.shows) || a.name.localeCompare(b.name, 'en'),
+            'movies-desc': (a, b) => b.movies - a.movies || a.name.localeCompare(b.name, 'en'),
+            'shows-desc': (a, b) => b.shows - a.shows || a.name.localeCompare(b.name, 'en'),
+            'updated-desc': (a, b) => b.updated.localeCompare(a.updated)
+        };
+
+        /** Rows that match the search and status filter, in the chosen order. */
+        const visibleRows = () => {
+            const words = searchField.value.trim().toLowerCase();
+            const status = statusFilter.value;
+            const sorter = SORTERS[sortBy.value];
+            return rows()
+                .filter((row) => {
+                    const item = data(row);
+                    return (!words || item.name.toLowerCase().includes(words))
+                        && (status === 'all' || (status === 'active') === item.active);
+                })
+                .sort((a, b) => sorter(data(a), data(b)));
+        };
+
+        const pageButton = (label, page, { current = false, disabled = false, aria } = {}) => {
+            const item = document.createElement('li');
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.page = page;
+            button.disabled = disabled;
+            if (current) button.setAttribute('aria-current', 'page');
+            if (aria) button.setAttribute('aria-label', aria);
+            if (label.startsWith('bi-')) {
+                const icon = document.createElement('i');
+                icon.className = `bi ${label}`;
+                icon.setAttribute('aria-hidden', 'true');
+                button.append(icon);
+            } else {
+                button.textContent = label;
+            }
+            item.append(button);
+            return item;
+        };
+
+        const render = () => {
+            const matching = visibleRows();
+            const size = Number(pageSizeSelect.value);
+            const pages = Math.max(1, Math.ceil(matching.length / size));
+            state.page = Math.min(Math.max(1, state.page), pages);
+            const start = (state.page - 1) * size;
+            const shown = matching.slice(start, start + size);
+
+            // Keep the DOM in display order so keyboard order matches what is seen
+            tbody.append(...matching, ...rows().filter((row) => !matching.includes(row)));
+            rows().forEach((row) => {
+                row.hidden = !shown.includes(row);
+                const checked = state.selected.has(row.dataset.id);
+                $('[name="SelectedIds"]', row).checked = checked;
+                row.classList.toggle('is-selected', checked);
+            });
+
+            const total = rows().length;
+            $('#categoryTable').hidden = matching.length === 0;
+            $('#tableEmpty').hidden = matching.length > 0;
+            $('#pageInfo').textContent = matching.length
+                ? `Showing start+1–{start + shown.length} of categoryWord(matching.length){matching.length < total ? `(filtered from ${ total })` : ''}`
+                : `No categories match (${total} in total)`;
+
+            const pager = $('#pager');
+            pager.replaceChildren(
+                pageButton('bi-chevron-left', state.page - 1, { disabled: state.page === 1, aria: 'Previous page' }),
+                ...Array.from({ length: pages }, (_, index) => pageButton(String(index + 1), index + 1, { current: index + 1 === state.page, aria: `Page ${index + 1}` })),
+                pageButton('bi-chevron-right', state.page + 1, { disabled: state.page === pages, aria: 'Next page' })
+            );
+
+            renderSelection();
+            renderStats();
+        };
+
+        const resetToFirstPage = () => {
+            state.page = 1;
+            render();
+        };
+
+        let searchTimer = 0;
+        searchField.addEventListener('input', () => {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(resetToFirstPage, 150);
+        });
+        [statusFilter, sortBy, pageSizeSelect].forEach((control) => control.addEventListener('change', resetToFirstPage));
+
+        $('#pager').addEventListener('click', (event) => {
+            const button = event.target.closest('button[data-page]');
+            if (!button || button.disabled) return;
+            state.page = Number(button.dataset.page);
+            render();
+            $('#pager [aria-current="page"]')?.focus();
+        });
+
+        $('#resetFilters').addEventListener('click', () => {
+            searchField.value = '';
+            statusFilter.value = 'all';
+            resetToFirstPage();
+            searchField.focus();
+        });
+
+        /* Selection and bulk actions ============================================= */
+        const renderSelection = () => {
+            // Forget rows that no longer exist
+            state.selected.forEach((id) => { if (!rowById(id)) state.selected.delete(id); });
+            const onPage = rows().filter((row) => !row.hidden);
+            const chosenOnPage = onPage.filter((row) => state.selected.has(row.dataset.id));
+            selectPage.checked = onPage.length > 0 && chosenOnPage.length === onPage.length;
+            selectPage.indeterminate = chosenOnPage.length > 0 && chosenOnPage.length < onPage.length;
+            const count = state.selected.size;
+            ('#selectedCount').textContent = count ? `{count} selected` : '';
+            $('#bulkButton').disabled = count === 0;
+        };
+
+        tbody.addEventListener('change', (event) => {
+            if (event.target.name !== 'SelectedIds') return;
+            const row = event.target.closest('tr');
+            if (event.target.checked) state.selected.add(row.dataset.id);
+            else state.selected.delete(row.dataset.id);
+            row.classList.toggle('is-selected', event.target.checked);
+            renderSelection();
+        });
+
+        selectPage.addEventListener('change', () => {
+            rows().filter((row) => !row.hidden).forEach((row) => {
+                if (selectPage.checked) state.selected.add(row.dataset.id);
+                else state.selected.delete(row.dataset.id);
+            });
+            render();
+        });
+
+        /* Row updates ============================================================ */
+        const formatDate = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+        const nowIso = () => {
+            const now = new Date();
+            const pad = (value) => String(value).padStart(2, '0');
+            return `now.getFullYear()-{pad(now.getMonth() + 1)}-pad(now.getDate())T{pad(now.getHours())}:${pad(now.getMinutes())}`;
+        };
+
+        const stamp = (row) => {
+            row.dataset.updated = nowIso();
+            const time = $('.col-updated time', row);
+            time.dateTime = row.dataset.updated;
+            time.textContent = formatDate(row.dataset.updated);
+            $('.col-updated span', row).textContent = currentEditor;
+        };
+
+        const setStatus = (row, active) => {
+            row.dataset.status = active ? 'active' : 'inactive';
+            const badge = $('.status', row);
+            badge.className = `status status--${row.dataset.status}`;
+            badge.textContent = active ? 'Active' : 'Inactive';
+            const toggleItem = $('[data-action="toggle"]', row);
+            $('span', toggleItem).textContent = active ? 'Deactivate' : 'Activate';
+            $('.bi', toggleItem).className = `bi ${active ? 'bi-pause-circle' : 'bi-play-circle'}`;
+        };
+
+        const setNameAndIcon = (row, name, icon) => {
+            row.dataset.name = name;
+            row.dataset.icon = icon;
+            $('.category__name', row).textContent = name;
+            $('.category__slug', row).textContent = `/genre/${slugify(name)}`;
+            $('.category__icon .bi', row).className = `bi ${icon}`;
+            $('[name="SelectedIds"]', row).setAttribute('aria-label', `Select ${name}`);
+            $('[data-bs-toggle="dropdown"]', row).setAttribute('aria-label', `Actions for ${name}`);
+        };
+
+        const highlight = (row) => {
+            row.classList.remove('is-highlighted');
+            void row.offsetWidth; // restart the animation
+            row.classList.add('is-highlighted');
+        };
+
+        /** Moves to the page that holds the row, so a changed row is never out of sight. */
+        const showRow = (row) => {
+            let matching = visibleRows();
+            if (!matching.includes(row)) {
+                searchField.value = '';
+                statusFilter.value = 'all';
+                matching = visibleRows();
+            }
+            state.page = Math.floor(matching.indexOf(row) / Number(pageSizeSelect.value)) + 1;
+            render();
+            highlight(row);
+        };
+
+        tbody.addEventListener('click', (event) => {
+            const item = event.target.closest('[data-action]');
+            if (!item) return;
+            const row = item.closest('tr');
+            const menuButton = $('[data-bs-toggle="dropdown"]', row);
+            if (item.dataset.action === 'edit') {
+                openDrawer(row, menuButton);
+            } else if (item.dataset.action === 'toggle') {
+                const active = row.dataset.status !== 'active';
+                setStatus(row, active);
+                stamp(row);
+                render();
+                if (!row.hidden) {
+                    highlight(row);
+                    menuButton.focus();
+                } else {
+                    $('#categorySearch').focus();
+                }
+                notify(`${row.dataset.name} ${active ? 'activated' : 'deactivated'}`);
+            } else if (item.dataset.action === 'delete') {
+                askDelete([row], menuButton);
+            }
+        });
+
+        $('.table-toolbar').addEventListener('click', (event) => {
+            const item = event.target.closest('[data-bulk]');
+            if (!item) return;
+            // Close the menu first: Bootstrap skips disabled toggles when closing menus
+            bootstrap.Dropdown.getOrCreateInstance($('#bulkButton')).hide();
+            const chosen = [...state.selected].map(rowById).filter(Boolean);
+            if (item.dataset.bulk === 'delete') {
+                askDelete(chosen, $('#bulkButton'));
+                return;
+            }
+            const active = item.dataset.bulk === 'activate';
+            chosen.forEach((row) => {
+                if ((row.dataset.status === 'active') !== active) stamp(row);
+                setStatus(row, active);
+            });
+            state.selected.clear();
+            render();
+            $('#categorySearch').focus();
+            notify(`${categoryWord(chosen.length)} ${active ? 'activated' : 'deactivated'}`);
+        });
+
+        /* Export ================================================================= */
+        $('#exportButton').addEventListener('click', () => {
+            const matching = visibleRows().map(data);
+            const quote = (value) => `"${String(value).replace(/"/g, '""')}"`;
+            const lines = [
+                ['Category', 'Movies', 'TV Shows', 'Status', 'Last Updated'],
+                ...matching.map((item) => [item.name, item.movies, item.shows, item.active ? 'Active' : 'Inactive', item.updated.replace('T', ' ')])
+            ].map((line) => line.map(quote).join(','));
+            const blob = new Blob([`\ufeff${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'cinenova-categories.csv';
+            document.body.append(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+            notify(`Exported ${categoryWord(matching.length)} to CSV`);
+        });
+
+        /* Create and update drawer =============================================== */
+        const drawer = $('#categoryDrawer');
+        const form = $('#categoryForm');
+        const nameField = form.elements.Name;
+        let editing = null;
+        let returnFocus = null;
+        let focusAfterSave = null;
+
+        const setNameError = (message) => {
+            const error = $('#categoryNameError');
+            error.textContent = message;
+            error.hidden = !message;
+            if (message) nameField.setAttribute('aria-invalid', 'true');
+            else nameField.removeAttribute('aria-invalid');
+        };
+
+        const renderPreview = () => {
+            const name = nameField.value.trim();
+            const active = form.elements.Status.value === 'active';
+            $('#previewIcon .bi').className = `bi ${form.elements.Icon.value}`;
+            $('#previewName').textContent = name || 'Category name';
+            $('#previewName').classList.toggle('is-empty', !name);
+            ('#previewMeta').textContent = `/genre/{slugify(name)}`;
+            ('#previewStatus').className = `statusstatus--{active ? 'active' : 'inactive'}`;
+            $('#previewStatus').textContent = active ? 'Active' : 'Inactive';
+        };
+
+        const openDrawer = (row, opener) => {
+            editing = row;
+            returnFocus = opener;
+            bootstrap.Offcanvas.getOrCreateInstance(drawer).show();
+        };
+
+        $('#newCategory').addEventListener('click', (event) => openDrawer(null, event.currentTarget));
+
+        drawer.addEventListener('show.bs.offcanvas', () => {
+            form.reset();
+            setNameError('');
+            focusAfterSave = null;
+            if (editing) {
+                form.elements.Id.value = editing.dataset.id;
+                nameField.value = editing.dataset.name;
+                const icon = (`[name="Icon"][value="{editing.dataset.icon}"]`, form);
+                if (icon) icon.checked = true;
+                form.elements.Status.value = editing.dataset.status;
+            } else {
+                form.elements.Id.value = '';
+            }
+            $('#drawerTitle').textContent = editing ? 'Edit Category' : 'New Category';
+            $('#saveCategory').textContent = editing ? 'Save Changes' : 'Create Category';
+            renderPreview();
+        });
+
+        drawer.addEventListener('shown.bs.offcanvas', () => nameField.focus());
+        drawer.addEventListener('hidden.bs.offcanvas', () => afterFocusReturn(() => {
+            const target = focusAfterSave ?? returnFocus;
+            if (target?.isConnected && !target.closest('[hidden]')) target.focus();
+        }));
+
+        form.addEventListener('input', (event) => {
+            if (event.target === nameField) setNameError('');
+            renderPreview();
+        });
+        form.addEventListener('change', renderPreview);
+
+        const validate = () => {
+            const name = nameField.value.trim().replace(/\s+/g, ' ');
+            let message = '';
+            if (!name) message = 'Enter a category name.';
+            else if (name.length < 2) message = 'Use at least 2 characters.';
+            else if (!/^[\p{L}\p{N}][\p{L}\p{N} &'\-]*$/u.test(name)) message = 'Use letters, numbers, spaces, hyphens, apostrophes or &.';
+            else if (rows().some((row) => row !== editing && row.dataset.name.toLowerCase() === name.toLowerCase())) message = `A category called ${name} already exists.`;
+            setNameError(message);
+            if (message) nameField.focus();
+            return message ? null : name;
+        };
+
+        let nextId = Math.max(0, ...rows().map((row) => Number(row.dataset.id))) + 1;
+
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const name = validate();
+            if (!name) return;
+            const icon = form.elements.Icon.value;
+            const active = form.elements.Status.value === 'active';
+            const isNew = !editing;
+            let row = editing;
+            if (isNew) {
+                row = $('#rowTemplate').content.firstElementChild.cloneNode(true);
+                row.dataset.id = String(nextId);
+                $('[name="SelectedIds"]', row).value = String(nextId);
+                nextId += 1;
+                tbody.append(row);
+            }
+            setNameAndIcon(row, name, icon);
+            setStatus(row, active);
+            stamp(row);
+            showRow(row);
+            focusAfterSave = $('[data-bs-toggle="dropdown"]', row);
+            bootstrap.Offcanvas.getInstance(drawer).hide();
+            notify(isNew ? `${name} was created` : `Changes to ${name} were saved`);
+        });
+
+        /* Delete ================================================================= */
+        const deleteModal = $('#deleteModal');
+        let pending = [];
+        let deleteOpener = null;
+        let deleted = false;
+
+        const askDelete = (targets, opener) => {
+            if (!targets.length) return;
+            pending = targets;
+            deleteOpener = opener;
+            deleted = false;
+            const titles = targets.reduce((sum, row) => sum + Number(row.dataset.movies) + Number(row.dataset.shows), 0);
+            $('#deleteTitle').textContent = targets.length === 1 ? `Delete ${targets[0].dataset.name}?` : `Delete ${categoryWord(targets.length)}?`;
+            ('#deleteText').textContent = `{titles ? `${ plural(titles, 'title') } will lose this genre.The titles stay in the catalogue.` : 'No titles use this genre.'} This cannot be undone.`;
+            bootstrap.Modal.getOrCreateInstance(deleteModal).show();
+        };
+
+        $('#confirmDelete').addEventListener('click', () => {
+            const names = pending.map((row) => row.dataset.name);
+            pending.forEach((row) => {
+                state.selected.delete(row.dataset.id);
+                row.remove();
+            });
+            deleted = true;
+            render();
+            bootstrap.Modal.getInstance(deleteModal).hide();
+            notify(names.length === 1 ? `names[0]wasdeleted` : `{categoryWord(names.length)} were deleted`);
+        });
+
+        deleteModal.addEventListener('hidden.bs.modal', () => afterFocusReturn(() => {
+            if (!deleted && deleteOpener?.isConnected && !deleteOpener.disabled) deleteOpener.focus();
+            else searchField.focus();
+        }));
+
+        render();
+    })();
+
+</script>

@@ -1,4 +1,5 @@
-﻿using CineSphere.DataAccessLayer.Context;
+﻿using CineSphere.DataAccessLayer.Abstract;
+using CineSphere.DataAccessLayer.Context;
 using CineSphere.DataAccessLayer.Repositories;
 using CineSphere.EntityLayer.Entities;
 

@@ -1,0 +1,38 @@
+﻿﻿@{
+Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+
+@await Component.InvokeAsync("_AdminLayoutStyleComponentPartial")
+
+<body>
+    <a class="visually-hidden-focusable" href="#adminContent">Skip to main content</a>
+
+    @await Component.InvokeAsync("_AdminLayoutSidebarComponentPartial")
+
+    <div class="admin-main" id="adminMain">
+
+        @await Component.InvokeAsync("_AdminLayoutNavbarComponentPartial")
+
+        @RenderBody()
+
+        <!-- AdminFooterComponent START -->
+        <footer class="admin-footer">
+            <span>&copy; 2026 CineVerse. All rights reserved.</span>
+            <nav aria-label="Admin footer">
+                <span>Admin Panel</span>
+                <span class="version-pill">Version 1.0</span>
+                <a href="admin-help.html">Help Center</a>
+            </nav>
+        </footer>
+        <!-- AdminFooterComponent END -->
+    </div>
+
+
+
+    @await Component.InvokeAsync("_AdminLayoutScriptComponentPartial")
+
+</body>
+</html>

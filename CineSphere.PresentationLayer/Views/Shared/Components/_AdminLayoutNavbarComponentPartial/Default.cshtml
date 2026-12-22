@@ -1,0 +1,51 @@
+﻿<header class="topbar">
+    <button class="icon-button topbar__toggle" type="button" id="sidebarToggle" aria-controls="sidebar" aria-expanded="true" aria-label="Collapse navigation"><i class="bi bi-layout-sidebar" aria-hidden="true"></i></button>
+
+    <nav class="topbar__crumbs" aria-label="Breadcrumb">
+        <ol class="crumbs">
+            <li><a href="#">Content Management</a></li>
+            <li><span aria-current="page">Categories</span></li>
+        </ol>
+    </nav>
+
+    <form class="topbar__search" role="search" action="#" method="get">
+        <label class="visually-hidden" for="globalSearch">Search Content Studio</label>
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input class="form-control" type="search" id="globalSearch" name="q" placeholder="Search movies, shows, people" autocomplete="off">
+    </form>
+
+    <div class="topbar__end">
+        <a class="topbar__site" href="../index.html" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span>View Website</span></a>
+
+        <div class="dropdown">
+            <button class="icon-button topbar__bell has-unread" type="button" id="bellButton" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="Notifications, 3 unread"><i class="bi bi-bell" aria-hidden="true"></i></button>
+            <div class="dropdown-menu dropdown-menu-end notifications">
+                <div class="notifications__head">
+                    <p>Notifications</p>
+                    <button class="link-button" type="button" id="markRead">Mark all as read</button>
+                </div>
+                <ul class="notifications__list">
+                    <li class="is-unread"><i class="bi bi-image" aria-hidden="true"></i><div><p>Artwork for <strong>Dune: Part Two</strong> was approved.</p><time datetime="2026-12-22T19:48">22 minutes ago</time></div></li>
+                    <li class="is-unread"><i class="bi bi-flag" aria-hidden="true"></i><div><p><strong>4 reviews</strong> were reported and need a decision.</p><time datetime="2026-12-22T18:10">2 hours ago</time></div></li>
+                    <li class="is-unread"><i class="bi bi-calendar-event" aria-hidden="true"></i><div><p><strong>Severance</strong> season 3 is scheduled for January 9.</p><time datetime="2026-12-22T09:00">Today, 9:00</time></div></li>
+                </ul>
+                <a class="notifications__all" href="#">View all notifications</a>
+            </div>
+        </div>
+
+        <div class="dropdown">
+            <button class="profile" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <!-- Replace with <img class="profile__photo" src="..." alt=""> when the account has a photo -->
+                <span class="profile__photo" aria-hidden="true">MD</span>
+                <span class="profile__text"><span class="profile__name">Maya Demir</span><span class="profile__role">Content Editor</span></span>
+                <i class="bi bi-chevron-down" aria-hidden="true"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="#"><i class="bi bi-person" aria-hidden="true"></i>My Profile</a></li>
+                <li><a class="dropdown-item" href="#"><i class="bi bi-sliders" aria-hidden="true"></i>Account Settings</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><button class="dropdown-item" type="button" data-sign-out><i class="bi bi-box-arrow-left" aria-hidden="true"></i>Sign Out</button></li>
+            </ul>
+        </div>
+    </div>
+</header>
