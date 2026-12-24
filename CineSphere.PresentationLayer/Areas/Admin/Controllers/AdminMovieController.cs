@@ -2,6 +2,7 @@
 
 namespace CineSphere.PresentationLayer.Areas.Admin.Controllers
 {
+    [Area("Admin")]
     public class AdminMovieController : Controller
     {
         public IActionResult Index()
