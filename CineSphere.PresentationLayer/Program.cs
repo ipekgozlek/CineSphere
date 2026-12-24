@@ -1,8 +1,11 @@
 using CineSphere.BusinessLayer.Abstract;
 using CineSphere.BusinessLayer.Concrete;
+using CineSphere.BusinessLayer.ValidationRules;
 using CineSphere.DataAccessLayer.Abstract;
 using CineSphere.DataAccessLayer.Context;
 using CineSphere.DataAccessLayer.EntityFramework;
+using CineSphere.EntityLayer.Entities;
+using FluentValidation;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,6 +13,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<MovieContext>();
 builder.Services.AddScoped<ICategoryService, CategoryManager>();
 builder.Services.AddScoped<ICategoryDal, EfCategoryDal>();
+builder.Services.AddScoped<IValidator<Category>, CategoryValidator>();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();

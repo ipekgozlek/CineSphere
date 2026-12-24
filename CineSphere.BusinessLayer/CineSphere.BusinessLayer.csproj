@@ -9,7 +9,10 @@
   <ItemGroup>
     <Folder Include="Helpers\" />
     <Folder Include="Messages\" />
-    <Folder Include="ValidationRules\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" Version="12.2.0" />
   </ItemGroup>
 
   <ItemGroup>

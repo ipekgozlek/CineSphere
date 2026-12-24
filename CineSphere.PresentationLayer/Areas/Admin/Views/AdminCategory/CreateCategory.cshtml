@@ -36,7 +36,7 @@
 <main class="page" id="main">
     <div class="page-header page-header--form">
         <div>
-            <a class="back-link" asp-area="Admin" asp-controller="Category" asp-action="Index">
+            <a class="back-link" asp-area="Admin" asp-controller="AdminCategory" asp-action="CategoryList">
                 <i class="bi bi-arrow-left" aria-hidden="true"></i>Kategoriler
             </a>
             <h1 class="page-header__title">Yeni Kategori</h1>
@@ -45,7 +45,7 @@
     </div>
 
     <form class="category-form" id="categoryForm" method="post" novalidate
-          asp-area="Admin" asp-controller="Category" asp-action="CreateCategory">
+          asp-area="Admin" asp-controller="AdminCategory" asp-action="CreateCategory">
 
         <div class="form-card">
             <div asp-validation-summary="ModelOnly" class="form-alert" role="alert"></div>
@@ -129,8 +129,7 @@
             </section>
 
             <div class="form-card__footer">
-                <a class="btn-ui btn-ui--outline" id="cancelButton" asp-area="Admin" asp-controller="Category" asp-action="Index">Vazgeç</a>
-                <button class="btn-ui btn-ui--primary" type="submit" id="submitButton">
+                <a class="btn-ui btn-ui--outline" id="cancelButton" asp-area="Admin" asp-controller="AdminCategory" asp-action="CategoryList">Vazgeç</a>                <button class="btn-ui btn-ui--primary" type="submit" id="submitButton">
                     <i class="bi bi-check2" aria-hidden="true"></i><span>Kategoriyi kaydet</span>
                 </button>
             </div>

@@ -1,31 +1,26 @@
 ﻿using CineSphere.BusinessLayer.Abstract;
 using CineSphere.DataAccessLayer.Abstract;
 using CineSphere.EntityLayer.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using FluentValidation;
+
 
 namespace CineSphere.BusinessLayer.Concrete
 {
     public class CategoryManager : ICategoryService
     {
         private readonly ICategoryDal _categoryDal;
+        private readonly IValidator<Category> _validator;
 
-        public CategoryManager(ICategoryDal categoryDal)
+        public CategoryManager(ICategoryDal categoryDal, IValidator<Category> validator)
         {
             _categoryDal = categoryDal;
+            _validator = validator;
         }
 
         public void TCreate(Category entity)
         {
-            if (entity.CategoryName != null && entity.CategoryName.Length > 0 && entity.Icon != "")
-            {
-                _categoryDal.Create(entity);
-            }
-            else
-            {
-                //Hata mesajı
-            }
+            _validator.ValidateAndThrow(entity);
+            _categoryDal.Create(entity);
         }
 
         public void TDelete(int id)
