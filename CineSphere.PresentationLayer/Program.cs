@@ -1,6 +1,15 @@
+using CineSphere.BusinessLayer.Abstract;
+using CineSphere.BusinessLayer.Concrete;
+using CineSphere.DataAccessLayer.Abstract;
+using CineSphere.DataAccessLayer.Context;
+using CineSphere.DataAccessLayer.EntityFramework;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
+builder.Services.AddDbContext<MovieContext>();
+builder.Services.AddScoped<ICategoryService, CategoryManager>();
+builder.Services.AddScoped<ICategoryDal, EfCategoryDal>();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
