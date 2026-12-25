@@ -1,0 +1,672 @@
+﻿@using Microsoft.AspNetCore.Mvc.Rendering
+@using System.Globalization
+@model CineSphere.EntityLayer.Entities.Movie
+@{
+    Layout = "~/Areas/Admin/Views/AdminLayout/Index.cshtml";
+    ViewData["Title"] = "Yeni Film";
+
+    var categories = ViewBag.Categories as List<SelectListItem> ?? new List<SelectListItem>();
+    var ageRatings = new[] { "Genel İzleyici", "7+", "13+", "16+", "18+" };
+
+    // GET'te model yoktur; POST hatayla döndüğünde girilen değerler korunur
+    var isPublished = Model?.MovieStatus ?? true;
+    var selectedAge = Model?.MovieAgeRating;
+    var durationValue = Model != null && Model.MovieDuration > 0 ? Model.MovieDuration.ToString(CultureInfo.InvariantCulture) : "";
+    var imdbValue = Model != null ? Model.MovieImdbRating.ToString("0.0", CultureInfo.InvariantCulture) : "";
+    var releaseValue = Model != null && Model.MovieReleaseDate != default ? Model.MovieReleaseDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "";
+    var budgetValue = Model?.MovieBudget?.ToString("0", CultureInfo.InvariantCulture) ?? "";
+    var boxOfficeValue = Model?.MovieBoxOffice?.ToString("0", CultureInfo.InvariantCulture) ?? "";
+}
+
+<main class="page" id="main">
+    <div class="page-header">
+        <div>
+            <a class="back-link" asp-area="Admin" asp-controller="AdminMovie" asp-action="MovieList">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>Filmler
+            </a>
+            <h1 class="page-header__title">Yeni Film</h1>
+            <p class="page-header__text">Kataloğa yeni bir film ekleyin. Yıldızla işaretli olmayan alanlar isteğe bağlıdır.</p>
+        </div>
+    </div>
+
+    <form class="movie-form" id="movieForm" method="post" novalidate
+          asp-area="Admin" asp-controller="AdminMovie" asp-action="CreateMovie">
+
+        <div class="form-card">
+            <div asp-validation-summary="ModelOnly" class="form-alert" role="alert"></div>
+
+            <!-- Temel bilgiler -->
+            <section class="form-card__section" aria-labelledby="sectionBasics">
+                <div class="form-card__intro">
+                    <h2 class="form-card__title" id="sectionBasics">Temel bilgiler</h2>
+                    <p>Film adı, kategorisi ve izleyicinin göreceği tanıtım metinleri.</p>
+                </div>
+                <div class="form-card__fields">
+                    <div class="field-grid">
+                        <div class="field">
+                            <label class="form-label" asp-for="MovieTitle">Film adı *</label>
+                            <input class="form-control" asp-for="MovieTitle" maxlength="150" autocomplete="off" placeholder="Örn. Esaretin Bedeli" />
+                            <span class="field__error" asp-validation-for="MovieTitle"></span>
+                        </div>
+                        <div class="field">
+                            <label class="form-label" asp-for="MovieOriginalTitle">Orijinal adı<span class="optional">(isteğe bağlı)</span></label>
+                            <input class="form-control" asp-for="MovieOriginalTitle" maxlength="150" autocomplete="off" placeholder="Örn. The Shawshank Redemption" />
+                        </div>
+                        <div class="field">
+                            <label class="form-label" asp-for="CategoryId">Kategori *</label>
+                            <select class="form-select" asp-for="CategoryId" asp-items="categories">
+                                <option value="">Kategori seçin</option>
+                            </select>
+                            <span class="field__error" asp-validation-for="CategoryId"></span>
+                            @if (!categories.Any())
+                            {
+                                <p class="field__help">Henüz kategori yok. <a asp-area="Admin" asp-controller="AdminCategory" asp-action="CreateCategory">Önce bir kategori ekleyin.</a></p>
+                            }
+                        </div>
+                        <div class="field field--full">
+                            <div class="field__label-row">
+                                <label class="form-label" asp-for="MovieOverview">Kısa özet *</label>
+                                <span class="field__counter" data-counter="MovieOverview" aria-hidden="true"></span>
+                            </div>
+                            <textarea class="form-control" asp-for="MovieOverview" rows="2" maxlength="300" placeholder="Listelerde ve kartlarda görünen bir iki cümle"></textarea>
+                            <span class="field__error" asp-validation-for="MovieOverview"></span>
+                        </div>
+                        <div class="field field--full">
+                            <div class="field__label-row">
+                                <label class="form-label" asp-for="MovieDescription">Açıklama<span class="optional">(isteğe bağlı)</span></label>
+                                <span class="field__counter" data-counter="MovieDescription" aria-hidden="true"></span>
+                            </div>
+                            <textarea class="form-control" asp-for="MovieDescription" rows="5" maxlength="2000" placeholder="Film detay sayfasında görünen uzun metin"></textarea>
+                            <span class="field__error" asp-validation-for="MovieDescription"></span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Görseller ve fragman -->
+            <section class="form-card__section" aria-labelledby="sectionMedia">
+                <div class="form-card__intro">
+                    <h2 class="form-card__title" id="sectionMedia">Görseller ve fragman</h2>
+                    <p>Afiş dikey (2:3), arka plan yatay (16:9) olmalı. Afiş sağdaki önizlemede görünür.</p>
+                </div>
+                <div class="form-card__fields">
+                    <div class="field">
+                        <label class="form-label" asp-for="MoviePosterUrl">Afiş adresi *</label>
+                        <input class="form-control" asp-for="MoviePosterUrl" type="url" autocomplete="off" placeholder="https://image.tmdb.org/t/p/w500/..." />
+                        <span class="field__error" asp-validation-for="MoviePosterUrl"></span>
+                    </div>
+                    <div class="field">
+                        <label class="form-label" asp-for="MovieBackdropUrl">Arka plan görseli<span class="optional">(isteğe bağlı)</span></label>
+                        <input class="form-control" asp-for="MovieBackdropUrl" type="url" autocomplete="off" placeholder="https://image.tmdb.org/t/p/w1280/..." />
+                        <span class="field__error" asp-validation-for="MovieBackdropUrl"></span>
+                    </div>
+                    <div class="field">
+                        <label class="form-label" asp-for="MovieTrailerUrl">Fragman adresi<span class="optional">(isteğe bağlı)</span></label>
+                        <input class="form-control" asp-for="MovieTrailerUrl" type="url" autocomplete="off" placeholder="https://www.youtube.com/watch?v=..." />
+                        <span class="field__error" asp-validation-for="MovieTrailerUrl"></span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Yapım bilgileri -->
+            <section class="form-card__section" aria-labelledby="sectionDetails">
+                <div class="form-card__intro">
+                    <h2 class="form-card__title" id="sectionDetails">Yapım bilgileri</h2>
+                    <p>Tarih, süre, puan ve gişe bilgileri detay sayfasındaki bilgi tablosunda görünür.</p>
+                </div>
+                <div class="form-card__fields">
+                    <div class="field-grid field-grid--3">
+                        @* Sayı ve tarih alanlarına değer elle verilir: tarayıcı her zaman 8.5 ve 2024-03-01 biçimini bekler *@
+                        <div class="field">
+                            <label class="form-label" for="MovieReleaseDate">Vizyon tarihi *</label>
+                            <input class="form-control" id="MovieReleaseDate" name="MovieReleaseDate" type="date" value="@releaseValue" />
+                            <span class="field__error" asp-validation-for="MovieReleaseDate"></span>
+                        </div>
+                        <div class="field">
+                            <label class="form-label" for="MovieDuration">Süre *</label>
+                            <div class="input-addon input-addon--end">
+                                <input class="form-control" id="MovieDuration" name="MovieDuration" type="number" min="1" max="600" step="1" inputmode="numeric" placeholder="142" value="@durationValue" />
+                                <span>dk</span>
+                            </div>
+                            <span class="field__error" asp-validation-for="MovieDuration"></span>
+                        </div>
+                        <div class="field">
+                            <label class="form-label" for="MovieImdbRating">IMDb puanı *</label>
+                            <div class="input-addon input-addon--end">
+                                <input class="form-control" id="MovieImdbRating" name="MovieImdbRating" type="number" min="0" max="10" step="0.1" inputmode="decimal" placeholder="8.5" value="@imdbValue" />
+                                <span>/ 10</span>
+                            </div>
+                            <span class="field__error" asp-validation-for="MovieImdbRating"></span>
+                        </div>
+                        <div class="field">
+                            <label class="form-label" for="MovieAgeRating">Yaş sınırı *</label>
+                            <select class="form-select" id="MovieAgeRating" name="MovieAgeRating">
+                                <option value="">Seçin</option>
+                                @foreach (var age in ageRatings)
+                                {
+                                    <option value="@age" selected="@(age == selectedAge)">@age</option>
+                                }
+                            </select>
+                            <span class="field__error" asp-validation-for="MovieAgeRating"></span>
+                        </div>
+                        <div class="field">
+                            <label class="form-label" asp-for="MovieLanguage">Dil<span class="optional">(isteğe bağlı)</span></label>
+                            <input class="form-control" asp-for="MovieLanguage" maxlength="50" placeholder="Örn. İngilizce" />
+                        </div>
+                        <div class="field">
+                            <label class="form-label" asp-for="MovieCountry">Ülke<span class="optional">(isteğe bağlı)</span></label>
+                            <input class="form-control" asp-for="MovieCountry" maxlength="100" placeholder="Örn. ABD" />
+                        </div>
+                        <div class="field">
+                            <label class="form-label" for="MovieBudget">Bütçe<span class="optional">(isteğe bağlı)</span></label>
+                            <div class="input-addon">
+                                <span>$</span>
+                                <input class="form-control" id="MovieBudget" name="MovieBudget" type="number" min="0" step="1" inputmode="numeric" placeholder="25000000" value="@budgetValue" />
+                            </div>
+                            <span class="field__error" asp-validation-for="MovieBudget"></span>
+                        </div>
+                        <div class="field">
+                            <label class="form-label" for="MovieBoxOffice">Gişe<span class="optional">(isteğe bağlı)</span></label>
+                            <div class="input-addon">
+                                <span>$</span>
+                                <input class="form-control" id="MovieBoxOffice" name="MovieBoxOffice" type="number" min="0" step="1" inputmode="numeric" placeholder="73300000" value="@boxOfficeValue" />
+                            </div>
+                            <span class="field__error" asp-validation-for="MovieBoxOffice"></span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Yayın ayarları -->
+            <section class="form-card__section" aria-labelledby="sectionPublish">
+                <div class="form-card__intro">
+                    <h2 class="form-card__title" id="sectionPublish">Yayın ayarları</h2>
+                    <p>Taslak filmler kaydedilir ama sitede görünmez.</p>
+                </div>
+                <div class="form-card__fields">
+                    <fieldset class="status-choice">
+                        <legend class="visually-hidden">Yayın durumu</legend>
+                        <input class="btn-check" type="radio" name="MovieStatus" id="statusPublished" value="true" checked="@isPublished" />
+                        <label class="status-choice__option" for="statusPublished">
+                            <span class="status-choice__dot status-choice__dot--active" aria-hidden="true"></span>
+                            <span><strong>Yayında</strong><span>Kaydedilince sitede hemen görünür.</span></span>
+                        </label>
+                        <input class="btn-check" type="radio" name="MovieStatus" id="statusDraft" value="false" checked="@(!isPublished)" />
+                        <label class="status-choice__option" for="statusDraft">
+                            <span class="status-choice__dot" aria-hidden="true"></span>
+                            <span><strong>Taslak</strong><span>Hazır olduğunda yayına alabilirsiniz.</span></span>
+                        </label>
+                    </fieldset>
+
+                    <div class="switch-list">
+                        <label class="switch-row" for="MovieIsFeatured">
+                            <span><strong>Öne çıkan</strong><span>Ana sayfanın üst bölümünde gösterilir.</span></span>
+                            <input class="form-check-input" type="checkbox" role="switch" asp-for="MovieIsFeatured" />
+                        </label>
+                        <label class="switch-row" for="MovieIsTrending">
+                            <span><strong>Trend</strong><span>"Şu an popüler" satırında gösterilir.</span></span>
+                            <input class="form-check-input" type="checkbox" role="switch" asp-for="MovieIsTrending" />
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <div class="form-card__footer">
+                <a class="btn-ui btn-ui--outline" asp-area="Admin" asp-controller="AdminMovie" asp-action="MovieList">Vazgeç</a>
+                <button class="btn-ui btn-ui--primary" type="submit" id="submitButton">
+                    <i class="bi bi-check2" aria-hidden="true"></i><span>Filmi kaydet</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Canlı önizleme -->
+        <aside class="form-preview" aria-label="Önizleme">
+            <h2 class="form-preview__title">Önizleme</h2>
+            <div class="movie-preview" aria-hidden="true">
+                <div class="movie-preview__poster" id="previewPoster"><i class="bi bi-film"></i></div>
+                <div class="movie-preview__body">
+                    <p class="movie-preview__title is-empty" id="previewTitle">Film adı</p>
+                    <p class="movie-preview__meta" id="previewMeta">Yıl, süre ve kategori</p>
+                    <div class="movie-preview__flags">
+                        <span class="status status--active" id="previewStatus">Yayında</span>
+                        <span class="flag-tag" id="previewFeatured" hidden><i class="bi bi-star-fill"></i>Öne çıkan</span>
+                        <span class="flag-tag" id="previewTrending" hidden><i class="bi bi-graph-up-arrow"></i>Trend</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </form>
+</main>
+
+<style>
+    .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 6px;
+        color: var(--text-secondary);
+        font-size: 0.8125rem;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+        .back-link:hover {
+            color: var(--primary);
+        }
+
+    .movie-form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+        margin-top: 20px;
+    }
+
+    /* Form kartı --------------------------------------------------------------- */
+    .form-card {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+    }
+
+    .form-card__section {
+        display: grid;
+        grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+        gap: 16px 40px;
+        padding: 24px;
+    }
+
+        .form-card__section + .form-card__section {
+            border-top: 1px solid var(--border-soft);
+        }
+
+    .form-card__title {
+        margin: 0 0 4px;
+        font-size: 0.9375rem;
+        font-weight: 800;
+    }
+
+    .form-card__intro p {
+        margin: 0;
+        color: var(--text-secondary);
+        font-size: 0.8125rem;
+        line-height: 1.5;
+    }
+
+    .form-card__fields .field {
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .form-card__fields > .field + .field {
+        margin-top: 18px;
+    }
+
+    .form-card__footer {
+        position: sticky;
+        bottom: 0;
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 14px 24px;
+        border-top: 1px solid var(--border);
+        border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+        background: var(--surface-muted);
+    }
+
+        .form-card__footer .btn-ui {
+            text-decoration: none;
+        }
+
+    .form-alert {
+        margin: 20px 24px 0;
+        padding: 12px 14px;
+        border: 1px solid #f1c2c2;
+        border-left: 3px solid var(--danger);
+        border-radius: var(--radius);
+        background: var(--danger-soft);
+        color: var(--danger);
+        font-weight: 700;
+    }
+
+        .form-alert ul {
+            margin: 0;
+            padding-left: 18px;
+        }
+
+        /* Gösterilecek hata yoksa ASP.NET bu sınıfı ekler */
+        .form-alert.validation-summary-valid {
+            display: none;
+        }
+
+    /* Alanlar ------------------------------------------------------------------ */
+    .field-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px 16px;
+    }
+
+        .field-grid .field--full {
+            grid-column: 1 / -1;
+        }
+
+    .field__label-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+    }
+
+        .field__label-row .form-label {
+            margin-bottom: 7px;
+            font-size: 0.8125rem;
+            font-weight: 700;
+        }
+
+    .form-label .optional {
+        margin-left: 4px;
+        color: var(--text-secondary);
+        font-weight: 500;
+    }
+
+    .field__counter {
+        color: var(--text-secondary);
+        font-size: 0.75rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+        .field__counter.is-near {
+            color: var(--warning);
+            font-weight: 700;
+        }
+
+    .field__help {
+        margin: 7px 0 0;
+        color: var(--text-secondary);
+        font-size: 0.8rem;
+    }
+
+    .field__error {
+        display: block;
+        margin-top: 6px;
+        color: var(--danger);
+        font-size: 0.8rem;
+        font-weight: 700;
+    }
+
+        .field__error:empty {
+            display: none;
+        }
+
+        .field__error::before {
+            content: "\F33A"; /* exclamation-circle */
+            margin-right: 6px;
+            font-family: "bootstrap-icons";
+            font-weight: 400;
+            vertical-align: -1px;
+        }
+
+    .form-control[aria-invalid="true"],
+    .form-select[aria-invalid="true"] {
+        border-color: var(--danger);
+    }
+
+    textarea.form-control {
+        height: auto;
+        line-height: 1.55;
+    }
+
+    .input-addon {
+        display: flex;
+    }
+
+        .input-addon > span {
+            display: flex;
+            align-items: center;
+            padding: 0 12px;
+            border: 1px solid var(--border);
+            border-right: 0;
+            border-radius: var(--radius) 0 0 var(--radius);
+            background: var(--surface-muted);
+            color: var(--text-secondary);
+            font-size: 0.8125rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .input-addon > .form-control {
+            border-radius: 0 var(--radius) var(--radius) 0;
+        }
+
+    .input-addon--end > span {
+        order: 2;
+        border-right: 1px solid var(--border);
+        border-left: 0;
+        border-radius: 0 var(--radius) var(--radius) 0;
+    }
+
+    .input-addon--end > .form-control {
+        border-radius: var(--radius) 0 0 var(--radius);
+    }
+
+    /* Yayın durumu ------------------------------------------------------------- */
+    .status-choice {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        max-width: 540px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .status-choice__option {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        cursor: pointer;
+    }
+
+        .status-choice__option:hover {
+            border-color: #b9c0ca;
+        }
+
+        .status-choice__option > span:last-child {
+            display: grid;
+            gap: 2px;
+        }
+
+        .status-choice__option strong {
+            font-size: 0.875rem;
+        }
+
+        .status-choice__option span span {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            line-height: 1.45;
+        }
+
+    .status-choice__dot {
+        flex: none;
+        width: 10px;
+        height: 10px;
+        margin-top: 5px;
+        border-radius: 50%;
+        background: #a3aab5;
+    }
+
+    .status-choice__dot--active {
+        background: var(--success);
+    }
+
+    .btn-check:checked + .status-choice__option {
+        border-color: var(--primary);
+        background: var(--primary-soft);
+        box-shadow: inset 0 0 0 1px var(--primary);
+    }
+
+    .btn-check:focus-visible + .status-choice__option {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+    }
+
+    .switch-list {
+        display: grid;
+        gap: 12px;
+        max-width: 540px;
+        margin-top: 18px;
+    }
+
+    .switch-row {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 12px 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        cursor: pointer;
+    }
+
+        .switch-row strong {
+            display: block;
+            font-size: 0.875rem;
+        }
+
+        .switch-row span {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
+
+        .switch-row .form-check-input {
+            flex: none;
+            width: 2.4em;
+            height: 1.3em;
+            margin: 2px 0 0;
+            border-radius: 2em !important;
+            cursor: pointer;
+        }
+
+    /* Önizleme ----------------------------------------------------------------- */
+    .form-preview__title {
+        margin: 0 0 10px;
+        font-size: 0.9375rem;
+        font-weight: 800;
+    }
+
+    .movie-preview {
+        overflow: hidden;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+    }
+
+    .movie-preview__poster {
+        position: relative;
+        display: grid;
+        place-items: center;
+        aspect-ratio: 2 / 3;
+        background: #e6e9ee;
+        color: #8d95a2;
+        font-size: 2.6rem;
+    }
+
+        .movie-preview__poster img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .movie-preview__body {
+        padding: 14px;
+    }
+
+    .movie-preview__title {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 800;
+        overflow-wrap: anywhere;
+    }
+
+        .movie-preview__title.is-empty {
+            color: #9aa1ab;
+        }
+
+    .movie-preview__meta {
+        margin: 4px 0 10px;
+        color: var(--text-secondary);
+        font-size: 0.8125rem;
+    }
+
+    .movie-preview__flags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .flag-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 24px;
+        padding: 0 8px;
+        border-radius: var(--radius-sm);
+        background: var(--warning-soft);
+        color: var(--warning);
+        font-size: 0.75rem;
+        font-weight: 700;
+    }
+
+    /* Ekran genişliği ---------------------------------------------------------- */
+    @@media (min-width: 1200px) {
+        .movie-form {
+            grid-template-columns: minmax(0, 1fr) 280px;
+        }
+
+        .form-preview {
+            position: sticky;
+            top: calc(var(--topbar-height, 64px) + 20px);
+        }
+    }
+
+    @@media (max-width: 1199.98px) {
+        .form-preview {
+            display: none;
+        }
+    }
+
+    /* Üç sütun yalnızca çok geniş ekranda; dar alanda sayı kutuları sıkışmasın */
+    @@media (min-width: 1600px) {
+        .field-grid--3 {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .form-card__section {
+            grid-template-columns: 1fr;
+            gap: 14px;
+            padding: 20px 16px;
+        }
+
+        .form-card__footer {
+            padding: 12px 16px;
+        }
+
+            .form-card__footer .btn-ui {
+                flex: 1;
+            }
+
+        .field-grid,
+        .status-choice {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<script src="~/js/movie-form.js" asp-append-version="true"></script>
