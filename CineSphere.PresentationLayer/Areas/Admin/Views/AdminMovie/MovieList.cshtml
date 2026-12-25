@@ -83,7 +83,7 @@
                     <i class="bi bi-film" aria-hidden="true"></i>
                     <p class="table-empty__title">Henüz film yok</p>
                     <p>İlk filmi ekleyerek kataloğu oluşturmaya başlayın.</p>
-                    <a class="btn-ui btn-ui--primary" asp-area="Admin" asp-controller="Movie" asp-action="CreateMovie">Yeni Film</a>
+                    <a class="btn-ui btn-ui--primary" asp-area="Admin" asp-controller="AdminMovie" asp-action="CreateMovie">Yeni Film</a>
                 </div>
             }
             else
@@ -158,7 +158,7 @@
                                                 </button>
                                             </li>
                                             <li>
-                                                <a class="dropdown-item" asp-area="Admin" asp-controller="Movie" asp-action="UpdateMovie" asp-route-id="@item.MovieId">
+                                                <a class="dropdown-item" asp-area="Admin" asp-controller="AdminMovie" asp-action="UpdateMovie" asp-route-id="@item.MovieId">
                                                     <i class="bi bi-pencil" aria-hidden="true"></i>Düzenle
                                                 </a>
                                             </li>
@@ -271,7 +271,7 @@
                 </a>
             }
             <button class="btn-ui btn-ui--outline" type="button" data-bs-dismiss="modal">Kapat</button>
-            <a class="btn-ui btn-ui--primary" asp-area="Admin" asp-controller="Movie" asp-action="UpdateMovie" asp-route-id="@item.MovieId">
+            <a class="btn-ui btn-ui--primary" asp-area="Admin" asp-controller="AdminMovie" asp-action="UpdateMovie" asp-route-id="@item.MovieId">
                 <i class="bi bi-pencil" aria-hidden="true"></i>Düzenle
             </a>
         </div>
@@ -291,7 +291,7 @@
 <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <form class="modal-content confirm" id="deleteForm" method="post"
-              asp-area="Admin" asp-controller="Movie" asp-action="DeleteMovie">
+              asp-area="Admin" asp-controller="AdminMovie" asp-action="DeleteMovie">
             <span class="confirm__icon" aria-hidden="true"><i class="bi bi-trash3"></i></span>
             <h2 class="confirm__title" id="deleteTitle">Film silinsin mi?</h2>
             <p class="confirm__text">Film, afişi ve bilgileriyle birlikte katalogdan kaldırılır. Bu işlem geri alınamaz.</p>

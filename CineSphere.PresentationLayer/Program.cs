@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Localization;
+using System.Globalization;
 using CineSphere.BusinessLayer.Abstract;
 using CineSphere.BusinessLayer.Concrete;
 using CineSphere.BusinessLayer.ValidationRules;
@@ -16,6 +18,7 @@ builder.Services.AddScoped<ICategoryDal, EfCategoryDal>();
 builder.Services.AddScoped<IMovieService, MovieManager>();
 builder.Services.AddScoped<IMovieDal, EfMovieDal>();
 builder.Services.AddScoped<IValidator<Category>, CategoryValidator>();
+builder.Services.AddScoped<IValidator<Movie>, MovieValidator>();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
@@ -29,6 +32,16 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+var culture = new CultureInfo("tr-TR");
+culture.NumberFormat.NumberDecimalSeparator = ".";
+culture.NumberFormat.NumberGroupSeparator = ",";
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture(culture),
+    SupportedCultures = new[] { culture },
+    SupportedUICultures = new[] { culture }
+});
+
 app.UseRouting();
 
 app.UseAuthorization();
