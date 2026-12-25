@@ -47,14 +47,8 @@ namespace CineSphere.BusinessLayer.Concrete
 
         public void TUpdate(Category entity)
         {
-            if (entity.Icon != null && entity.CategoryName != null && entity.CategoryName.Length > 2)
-            {
-                _categoryDal.Update(entity);
-            }
-            else
-            {
-                //Hata mesajı
-            }
+            _validator.ValidateAndThrow(entity);
+            _categoryDal.Update(entity);
         }
     }
 }

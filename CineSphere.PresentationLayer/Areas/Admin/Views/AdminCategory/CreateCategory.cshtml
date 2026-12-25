@@ -60,10 +60,10 @@
                     <div class="field">
                         <div class="field__label-row">
                             <label class="form-label" asp-for="CategoryName">Kategori adı</label>
-                            <span class="field__counter" id="nameCounter" aria-hidden="true">0 / 40</span>
+                            <span class="field__counter" id="nameCounter" aria-hidden="true">0 / 20</span>
                         </div>
                         <input class="form-control form-control--lg" asp-for="CategoryName"
-                               maxlength="40" autocomplete="off" placeholder="Örn. Bilim Kurgu"
+                               autocomplete="off" placeholder="Örn. Bilim Kurgu"
                                aria-describedby="CategoryNameHelp CategoryNameError" />
                         <p class="field__help" id="CategoryNameHelp">
                             Adres otomatik oluşur: <span class="field__slug">/genre/<span id="slugPreview">kategori-adi</span></span>
@@ -129,7 +129,8 @@
             </section>
 
             <div class="form-card__footer">
-                <a class="btn-ui btn-ui--outline" id="cancelButton" asp-area="Admin" asp-controller="AdminCategory" asp-action="CategoryList">Vazgeç</a>                <button class="btn-ui btn-ui--primary" type="submit" id="submitButton">
+                <a class="btn-ui btn-ui--outline" id="cancelButton" asp-area="Admin" asp-controller="AdminCategory" asp-action="CategoryList">Vazgeç</a>
+                <button class="btn-ui btn-ui--primary" type="submit" id="submitButton">
                     <i class="bi bi-check2" aria-hidden="true"></i><span>Kategoriyi kaydet</span>
                 </button>
             </div>
@@ -168,10 +169,10 @@
 @* Sayfaya özel stil ve script. Layout'ta ek bir bölüm gerektirmez. *@
 <style>
     /* ==========================================================================
-           CineNova Content Studio: category create / edit form
-           Uses the shared tokens and components from the admin stylesheet
-           (--primary, --border, .btn-ui, .form-control, .status, .category__icon).
-           ========================================================================== */
+               CineNova Content Studio: category create / edit form
+               Uses the shared tokens and components from the admin stylesheet
+               (--primary, --border, .btn-ui, .form-control, .status, .category__icon).
+               ========================================================================== */
 
     .back-link {
         display: inline-flex;
@@ -596,24 +597,25 @@
 <script>
     /* ==========================================================================
        CineNova Content Studio: category create / edit form
-       Live preview, character counter, client-side validation and a warning
-       before leaving with unsaved changes. The server validates again on POST.
+       Live preview, character counter and a warning
+       before leaving with unsaved changes. CategoryValidator.cs validates on POST.
        ========================================================================== */
     (() => {
         'use strict';
 
-        const form = document.getElementById('categoryForm');
+        const doc = Object(document);
+        const form = document.forms.namedItem('categoryForm');
         if (!form) return;
+        const fields = Object(form.elements);
 
-        const nameField = form.elements.CategoryName;
-        const nameError = document.getElementById('CategoryNameError');
-        const submitButton = document.getElementById('submitButton');
-        const MAX = Number(nameField.maxLength) || 40;
-        const NAME_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} &'\-]*$/u;
+        const nameField = fields.CategoryName;
+        const nameError = doc.getElementById('CategoryNameError');
+        const submitButton = doc.getElementById('submitButton');
+        const MAX = 20; // CategoryValidator.cs ile aynı olmalı, yalnızca sayaçta kullanılır
 
         /* Address preview: Turkish letters become their Latin pair */
-        const TR_MAP = { ç: 'c', ğ: 'g', ı: 'i', İ: 'i', ö: 'o', ş: 's', ü: 'u', Ç: 'c', Ğ: 'g', Ö: 'o', Ş: 's', Ü: 'u' };
-        const slugify = (text) => text
+        const TR_MAP = Object({ ç: 'c', ğ: 'g', ı: 'i', İ: 'i', ö: 'o', ş: 's', ü: 'u', Ç: 'c', Ğ: 'g', Ö: 'o', Ş: 's', Ü: 'u' });
+        const slugify = (text = '') => text
             .replace(/[çğıİöşüÇĞÖŞÜ]/g, (letter) => TR_MAP[letter])
             .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
             .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -624,64 +626,46 @@
         const renderPreview = () => {
             const name = cleanName();
             const slug = slugify(name) || 'kategori-adi';
-            const iconInput = form.querySelector('[name="Icon"]:checked');
+            const iconInput = doc.querySelector('#categoryForm [name="Icon"]:checked');
             const icon = iconInput ? iconInput.value : 'bi-film';
-            const active = form.elements.IsActive.value === 'true';
+            const active = fields.IsActive.value === 'true';
 
-            const previewName = document.getElementById('previewName');
+            const previewName = doc.getElementById('previewName');
             previewName.textContent = name || 'Kategori adı';
             previewName.classList.toggle('is-empty', !name);
-            document.getElementById('previewSlug').textContent = slug;
-            document.getElementById('slugPreview').textContent = slug;
-            document.getElementById('previewIcon').className = `bi ${icon}`;
-            document.getElementById('previewArt').className = `bi ${icon}`;
-            document.getElementById('iconName').textContent = iconInput ? form.querySelector(`label[for="${iconInput.id}"]`).dataset.label : '';
+            doc.getElementById('previewSlug').textContent = slug;
+            doc.getElementById('slugPreview').textContent = slug;
+            doc.getElementById('previewIcon').className = `bi ${icon}`;
+            doc.getElementById('previewArt').className = `bi ${icon}`;
+            doc.getElementById('iconName').textContent = iconInput ? doc.querySelector(`label[for="${iconInput.id}"]`).dataset.label : '';
 
-            const status = document.getElementById('previewStatus');
+            const status = doc.getElementById('previewStatus');
             status.className = `status ${active ? 'status--active' : 'status--inactive'}`;
             status.textContent = active ? 'Aktif' : 'Pasif';
 
-            const counter = document.getElementById('nameCounter');
+            const counter = doc.getElementById('nameCounter');
             counter.textContent = `${nameField.value.length} / ${MAX}`;
             counter.classList.toggle('is-near', nameField.value.length >= MAX - 5);
         };
 
-        /* Validation ============================================================= */
-        const nameMessage = () => {
-            const name = cleanName();
-            if (!name) return 'Kategori adı zorunludur.';
-            if (name.length < 2) return 'Kategori adı en az 2 karakter olmalıdır.';
-            if (name.length > MAX) return `Kategori adı en fazla ${MAX} karakter olabilir.`;
-            if (!NAME_PATTERN.test(name)) return 'Yalnızca harf, rakam, boşluk, kısa çizgi, kesme işareti ve & kullanabilirsiniz.';
-            return '';
-        };
-
-        const showNameError = (message) => {
-            nameError.textContent = message;
-            if (message) nameField.setAttribute('aria-invalid', 'true');
-            else nameField.removeAttribute('aria-invalid');
-        };
-
-        // A message from the server is already in the span after a failed POST
-        if (nameError.textContent.trim()) nameField.setAttribute('aria-invalid', 'true');
-
-        let triedToSubmit = false;
+        /* Errors ================================================================= */
+        // Kurallar tek yerde: CategoryValidator.cs. Mesajlar kaydedince sunucudan gelir,
+        // kullanıcı yazmaya başlayınca silinir.
+        if (nameError.textContent.trim()) {
+            nameField.setAttribute('aria-invalid', 'true');
+            nameField.focus();
+        }
 
         nameField.addEventListener('input', () => {
             renderPreview();
-            // Before the first save attempt only clear errors, never add them while typing
-            const message = nameMessage();
-            if (triedToSubmit || !message) showNameError(message);
-        });
-
-        nameField.addEventListener('blur', () => {
-            if (nameField.value.trim()) showNameError(nameMessage());
+            nameError.textContent = '';
+            nameField.removeAttribute('aria-invalid');
         });
 
         form.addEventListener('change', renderPreview);
 
         /* Unsaved changes ======================================================== */
-        const snapshot = () => new URLSearchParams(new FormData(form)).toString();
+        const snapshot = () => new URLSearchParams(Object(new FormData(form))).toString();
         const initialState = snapshot();
         let submitting = false;
 
@@ -692,16 +676,8 @@
         });
 
         /* Submit ================================================================= */
-        form.addEventListener('submit', (event) => {
-            triedToSubmit = true;
+        form.addEventListener('submit', () => {
             nameField.value = cleanName();
-            const message = nameMessage();
-            showNameError(message);
-            if (message) {
-                event.preventDefault();
-                nameField.focus();
-                return;
-            }
             // Prevent a second click from creating the category twice
             submitting = true;
             submitButton.disabled = true;

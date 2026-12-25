@@ -1,0 +1,712 @@
+﻿@using System.Globalization
+@model IEnumerable<CineSphere.EntityLayer.Entities.Movie>
+@{
+    Layout = "~/Areas/Admin/Views/AdminLayout/Index.cshtml";
+    ViewData["Title"] = "Filmler";
+
+    var tr = new CultureInfo("tr-TR");
+    var usd = new CultureInfo("en-US");
+
+    // Controller boş model gönderirse sayfa çökmesin
+    var movies = (Model ?? Enumerable.Empty<CineSphere.EntityLayer.Entities.Movie>())
+                 .OrderByDescending(x => x.MovieReleaseDate)
+                 .ToList();
+
+    var categories = movies.Where(x => x.Category != null)
+                           .Select(x => x.Category.CategoryName)
+                           .Distinct()
+                           .OrderBy(x => x)
+                           .ToList();
+
+    string Duration(int minutes) => minutes >= 60 ? $"{minutes / 60} sa {minutes % 60} dk" : $"{minutes} dk";
+    string Money(decimal? value) => value.HasValue ? value.Value.ToString("C0", usd) : "Bilinmiyor";
+
+    // Sadece http/https adreslerine link verilir (javascript: gibi adresler engellenir)
+    bool IsSafeUrl(string? url) => Uri.TryCreate(url, UriKind.Absolute, out var u)
+                                   && (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps);
+
+    var success = TempData["Success"] as string;
+    var error = TempData["Error"] as string;
+    var hasError = !string.IsNullOrEmpty(error);
+}
+
+<main class="page" id="main">
+    <div class="page-header">
+        <div>
+            <h1 class="page-header__title">Filmler</h1>
+            <p class="page-header__text">Katalogdaki filmleri görüntüleyin, düzenleyin ve yayın durumlarını takip edin.</p>
+        </div>
+        <a class="btn-ui btn-ui--primary" asp-area="Admin" asp-controller="Movie" asp-action="CreateMovie">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>Yeni Film
+        </a>
+    </div>
+
+    <dl class="stats">
+        <div class="stats__item"><dt>Toplam film</dt><dd>@movies.Count</dd></div>
+        <div class="stats__item"><dt>Yayında</dt><dd>@(movies.Count(x => x.MovieStatus))</dd></div>
+        <div class="stats__item"><dt>Öne çıkan</dt><dd>@(movies.Count(x => x.MovieIsFeatured))</dd></div>
+        <div class="stats__item"><dt>Toplam izlenme</dt><dd>@(movies.Sum(x => (long)x.MovieViewCount).ToString("N0", tr))</dd></div>
+    </dl>
+
+    <section class="table-card" aria-label="Film listesi">
+        @if (movies.Any())
+        {
+            <div class="table-toolbar">
+                <div class="table-toolbar__search">
+                    <label class="visually-hidden" for="movieSearch">Film ara</label>
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input class="form-control" type="search" id="movieSearch" placeholder="Film adı ara" autocomplete="off">
+                </div>
+                <label class="visually-hidden" for="categoryFilter">Kategori</label>
+                <select class="form-select table-toolbar__select" id="categoryFilter">
+                    <option value="all" selected>Tüm kategoriler</option>
+                    @foreach (var name in categories)
+                    {
+                        <option value="@name">@name</option>
+                    }
+                </select>
+                <label class="visually-hidden" for="statusFilter">Durum</label>
+                <select class="form-select table-toolbar__select" id="statusFilter">
+                    <option value="all" selected>Tüm durumlar</option>
+                    <option value="published">Yayında</option>
+                    <option value="draft">Yayında değil</option>
+                    <option value="featured">Öne çıkanlar</option>
+                    <option value="trending">Trend olanlar</option>
+                </select>
+            </div>
+        }
+
+        <div class="table-scroll">
+            @if (!movies.Any())
+            {
+                <div class="table-empty">
+                    <i class="bi bi-film" aria-hidden="true"></i>
+                    <p class="table-empty__title">Henüz film yok</p>
+                    <p>İlk filmi ekleyerek kataloğu oluşturmaya başlayın.</p>
+                    <a class="btn-ui btn-ui--primary" asp-area="Admin" asp-controller="Movie" asp-action="CreateMovie">Yeni Film</a>
+                </div>
+            }
+            else
+            {
+                <table class="data-table" id="movieTable">
+                    <caption class="visually-hidden">Filmler</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Film</th>
+                            <th scope="col">Kategori</th>
+                            <th class="col-num" scope="col">Süre</th>
+                            <th class="col-num" scope="col">IMDb</th>
+                            <th class="col-num" scope="col">İzlenme</th>
+                            <th class="col-status" scope="col">Durum</th>
+                            <th class="col-actions" scope="col"><span class="visually-hidden">İşlemler</span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="movieRows">
+                        @foreach (var item in movies)
+                        {
+                            <tr data-title="@item.MovieTitle @item.MovieOriginalTitle"
+                                data-category="@(item.Category?.CategoryName ?? "")"
+                                data-published="@(item.MovieStatus ? "true" : "false")"
+                                data-featured="@(item.MovieIsFeatured ? "true" : "false")"
+                                data-trending="@(item.MovieIsTrending ? "true" : "false")">
+                                <th scope="row">
+                                    <button class="movie-cell" type="button" data-bs-toggle="modal" data-bs-target="#movieModal" data-movie="@item.MovieId">
+                                        <span class="movie-cell__poster">
+                                            @if (!string.IsNullOrWhiteSpace(item.MoviePosterUrl))
+                                            {
+                                                <img src="@item.MoviePosterUrl" alt="" loading="lazy" width="40" height="60">
+                                            }
+                                            <i class="bi bi-film" aria-hidden="true"></i>
+                                        </span>
+                                        <span class="movie-cell__text">
+                                            <span class="movie-cell__title">
+                                                @item.MovieTitle
+                                                @if (item.MovieIsFeatured)
+                                                {
+                                                    <i class="bi bi-star-fill movie-flag movie-flag--featured" title="Öne çıkan" aria-label="Öne çıkan"></i>
+                                                }
+                                                @if (item.MovieIsTrending)
+                                                {
+                                                    <i class="bi bi-graph-up-arrow movie-flag" title="Trend" aria-label="Trend"></i>
+                                                }
+                                            </span>
+                                            <span class="movie-cell__meta">
+                                                @item.MovieReleaseDate.Year@(string.IsNullOrWhiteSpace(item.MovieAgeRating) ? "" : $", {item.MovieAgeRating}")
+                                            </span>
+                                        </span>
+                                    </button>
+                                </th>
+                                <td>@(item.Category?.CategoryName ?? "Kategorisiz")</td>
+                                <td class="col-num">@Duration(item.MovieDuration)</td>
+                                <td class="col-num"><span class="imdb">@item.MovieImdbRating.ToString("0.0", CultureInfo.InvariantCulture)</span></td>
+                                <td class="col-num">@item.MovieViewCount.ToString("N0", tr)</td>
+                                <td class="col-status">
+                                    <span class="status @(item.MovieStatus ? "status--active" : "status--inactive")">@(item.MovieStatus ? "Yayında" : "Yayında değil")</span>
+                                </td>
+                                <td class="col-actions">
+                                    <div class="dropdown">
+                                        @* strategy fixed: menü tablonun kaydırma alanında kesilmesin *@
+                                        <button class="icon-button" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+                                                data-bs-popper-config='{"strategy":"fixed"}'
+                                                aria-label="@item.MovieTitle için işlemler">
+                                            <i class="bi bi-three-dots" aria-hidden="true"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li>
+                                                <button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#movieModal" data-movie="@item.MovieId">
+                                                    <i class="bi bi-eye" aria-hidden="true"></i>Detayları gör
+                                                </button>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item" asp-area="Admin" asp-controller="Movie" asp-action="UpdateMovie" asp-route-id="@item.MovieId">
+                                                    <i class="bi bi-pencil" aria-hidden="true"></i>Düzenle
+                                                </a>
+                                            </li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li>
+                                                <button class="dropdown-item dropdown-item--danger" type="button"
+                                                        data-bs-toggle="modal" data-bs-target="#deleteModal"
+                                                        data-name="@item.MovieTitle"
+                                                        data-url="@Url.Action("DeleteMovie", "Movie", new { area = "Admin", id = item.MovieId })">
+                                                    <i class="bi bi-trash3" aria-hidden="true"></i>Sil
+                                                </button>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+                <div class="table-empty" id="filterEmpty" hidden>
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <p class="table-empty__title">Sonuç bulunamadı</p>
+                    <p>Başka bir arama deneyin ya da filtreleri değiştirin.</p>
+                </div>
+            }
+        </div>
+
+        @if (movies.Any())
+        {
+            <div class="table-footer">
+                <p class="table-footer__info" id="tableInfo" role="status">@movies.Count film</p>
+            </div>
+        }
+    </section>
+</main>
+
+<!-- Film detayları: her film için sunucuda hazırlanır, pencere açılınca içine kopyalanır -->
+@foreach (var item in movies)
+{
+    <template id="movie-detail-@item.MovieId">
+        <div class="movie-detail__hero">
+            @if (!string.IsNullOrWhiteSpace(item.MovieBackdropUrl))
+            {
+                <img class="movie-detail__backdrop" src="@item.MovieBackdropUrl" alt="">
+            }
+            <div class="movie-detail__heading">
+                @if (!string.IsNullOrWhiteSpace(item.MoviePosterUrl))
+                {
+                    <img class="movie-detail__poster" src="@item.MoviePosterUrl" alt="@item.MovieTitle afişi">
+                }
+                <div>
+                    <h2 class="movie-detail__title" id="movieModalTitle">@item.MovieTitle</h2>
+                    @if (!string.IsNullOrWhiteSpace(item.MovieOriginalTitle) && item.MovieOriginalTitle != item.MovieTitle)
+                    {
+                        <p class="movie-detail__original">@item.MovieOriginalTitle</p>
+                    }
+                    <p class="movie-detail__meta">
+                        <span>@item.MovieReleaseDate.Year</span>
+                        <span>@Duration(item.MovieDuration)</span>
+                        @if (!string.IsNullOrWhiteSpace(item.MovieAgeRating))
+                        {
+                            <span class="movie-detail__age">@item.MovieAgeRating</span>
+                        }
+                        <span><i class="bi bi-star-fill" aria-hidden="true"></i> @item.MovieImdbRating.ToString("0.0", CultureInfo.InvariantCulture)</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="movie-detail__body">
+            <div class="movie-detail__tags">
+                <span class="status @(item.MovieStatus ? "status--active" : "status--inactive")">@(item.MovieStatus ? "Yayında" : "Yayında değil")</span>
+                @if (item.MovieIsFeatured)
+                {
+                    <span class="detail-tag"><i class="bi bi-star-fill" aria-hidden="true"></i>Öne çıkan</span>
+                }
+                @if (item.MovieIsTrending)
+                {
+                    <span class="detail-tag"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i>Trend</span>
+                }
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(item.MovieOverview))
+            {
+                <p class="movie-detail__overview">@item.MovieOverview</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(item.MovieDescription))
+            {
+                <p class="movie-detail__description">@item.MovieDescription</p>
+            }
+
+            <dl class="movie-detail__facts">
+                <div><dt>Kategori</dt><dd>@(item.Category?.CategoryName ?? "Kategorisiz")</dd></div>
+                <div><dt>Vizyon tarihi</dt><dd>@item.MovieReleaseDate.ToString("d MMMM yyyy", tr)</dd></div>
+                <div><dt>Dil</dt><dd>@(string.IsNullOrWhiteSpace(item.MovieLanguage) ? "—" : item.MovieLanguage)</dd></div>
+                <div><dt>Ülke</dt><dd>@(string.IsNullOrWhiteSpace(item.MovieCountry) ? "—" : item.MovieCountry)</dd></div>
+                <div><dt>Bütçe</dt><dd>@Money(item.MovieBudget)</dd></div>
+                <div><dt>Gişe</dt><dd>@Money(item.MovieBoxOffice)</dd></div>
+                <div><dt>İzlenme</dt><dd>@item.MovieViewCount.ToString("N0", tr)</dd></div>
+                <div><dt>Film ID</dt><dd>#@item.MovieId</dd></div>
+            </dl>
+        </div>
+
+        <div class="movie-detail__footer">
+            @if (IsSafeUrl(item.MovieTrailerUrl))
+            {
+                <a class="btn-ui btn-ui--outline me-auto" href="@item.MovieTrailerUrl" target="_blank" rel="noopener noreferrer">
+                    <i class="bi bi-play-circle" aria-hidden="true"></i>Fragmanı izle
+                </a>
+            }
+            <button class="btn-ui btn-ui--outline" type="button" data-bs-dismiss="modal">Kapat</button>
+            <a class="btn-ui btn-ui--primary" asp-area="Admin" asp-controller="Movie" asp-action="UpdateMovie" asp-route-id="@item.MovieId">
+                <i class="bi bi-pencil" aria-hidden="true"></i>Düzenle
+            </a>
+        </div>
+    </template>
+}
+
+<div class="modal fade" id="movieModal" tabindex="-1" aria-labelledby="movieModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content movie-detail">
+            <button class="movie-detail__close" type="button" data-bs-dismiss="modal" aria-label="Kapat"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+            <div id="movieModalBody"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Silme onayı (form tag helper anti-forgery token'ı otomatik ekler) -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content confirm" id="deleteForm" method="post"
+              asp-area="Admin" asp-controller="Movie" asp-action="DeleteMovie">
+            <span class="confirm__icon" aria-hidden="true"><i class="bi bi-trash3"></i></span>
+            <h2 class="confirm__title" id="deleteTitle">Film silinsin mi?</h2>
+            <p class="confirm__text">Film, afişi ve bilgileriyle birlikte katalogdan kaldırılır. Bu işlem geri alınamaz.</p>
+            <div class="confirm__actions">
+                <button class="btn-ui btn-ui--outline" type="button" data-bs-dismiss="modal">Vazgeç</button>
+                <button class="btn-ui btn-ui--danger" type="submit" id="deleteSubmit">Sil</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(success) || hasError)
+{
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div class="toast app-toast @(hasError ? "app-toast--error" : "")" id="resultToast"
+             role="@(hasError ? "alert" : "status")" aria-live="@(hasError ? "assertive" : "polite")" data-bs-delay="4000">
+            <i class="bi @(hasError ? "bi-x-circle-fill" : "bi-check-circle-fill") app-toast__icon" aria-hidden="true"></i>
+            <p class="app-toast__text">@(hasError ? error : success)</p>
+            <button class="app-toast__close" type="button" data-bs-dismiss="toast" aria-label="Kapat"><i class="bi bi-x" aria-hidden="true"></i></button>
+        </div>
+    </div>
+}
+
+<style>
+    /* Film hücresi: küçük afiş, ad, yıl ve yaş sınırı */
+    .movie-cell {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 240px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        text-align: left;
+    }
+
+        .movie-cell:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 4px;
+            border-radius: var(--radius-sm);
+        }
+
+    .movie-cell__poster {
+        position: relative;
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 40px;
+        height: 60px;
+        overflow: hidden;
+        border-radius: var(--radius-sm);
+        background: var(--bg);
+        color: #9aa1ab;
+    }
+
+        .movie-cell__poster img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .movie-cell__text {
+        display: grid;
+        line-height: 1.35;
+    }
+
+    .movie-cell__title {
+        font-weight: 700;
+    }
+
+    .movie-cell:hover .movie-cell__title {
+        color: var(--primary);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+
+    .movie-cell__meta {
+        color: var(--text-secondary);
+        font-size: 0.75rem;
+        font-weight: 500;
+    }
+
+    .movie-flag {
+        margin-left: 4px;
+        color: var(--text-secondary);
+        font-size: 0.75rem;
+    }
+
+    .movie-flag--featured {
+        color: #d29b2d;
+    }
+
+    .imdb::before {
+        content: "\F586"; /* star-fill */
+        margin-right: 5px;
+        color: #d29b2d;
+        font-family: "bootstrap-icons";
+        font-size: 0.7rem;
+        font-weight: 400;
+    }
+
+    /* Film detayı penceresi */
+    .movie-detail {
+        overflow: hidden;
+        border: 0;
+        border-radius: var(--radius-lg);
+    }
+
+    .movie-detail__close {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        z-index: 2;
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border: 0;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.55);
+        color: #fff;
+    }
+
+    .movie-detail__hero {
+        position: relative;
+        display: flex;
+        align-items: flex-end;
+        min-height: 230px;
+        background: #202733;
+        color: #fff;
+    }
+
+    .movie-detail__backdrop {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    /* Yazının her görselde okunması için alttan karartma */
+    .movie-detail__hero::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(0deg, rgba(17, 21, 28, 0.95) 0%, rgba(17, 21, 28, 0.35) 60%, rgba(17, 21, 28, 0.1) 100%);
+    }
+
+    .movie-detail__heading {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: flex-end;
+        gap: 18px;
+        padding: 24px;
+    }
+
+    .movie-detail__poster {
+        flex: none;
+        width: 96px;
+        height: 144px;
+        border-radius: var(--radius);
+        object-fit: cover;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .movie-detail__title {
+        margin: 0;
+        font-size: 1.5rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+    }
+
+    .movie-detail__original {
+        margin: 4px 0 0;
+        color: #c4cad3;
+        font-size: 0.875rem;
+    }
+
+    .movie-detail__meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 14px;
+        margin: 10px 0 0;
+        color: #dfe3e9;
+        font-size: 0.8125rem;
+        font-weight: 600;
+    }
+
+        .movie-detail__meta .bi {
+            color: #f0b23c;
+        }
+
+    .movie-detail__age {
+        padding: 0 6px;
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        border-radius: var(--radius-sm);
+    }
+
+    .movie-detail__body {
+        padding: 20px 24px 8px;
+    }
+
+    .movie-detail__tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .detail-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 24px;
+        padding: 0 9px;
+        border-radius: var(--radius-sm);
+        background: var(--warning-soft);
+        color: var(--warning);
+        font-size: 0.78rem;
+        font-weight: 700;
+    }
+
+    .movie-detail__overview {
+        margin: 16px 0 0;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        line-height: 1.6;
+    }
+
+    .movie-detail__description {
+        margin: 10px 0 0;
+        color: var(--text-secondary);
+        line-height: 1.65;
+    }
+
+    .movie-detail__facts {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        margin: 20px 0 0;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+    }
+
+        .movie-detail__facts div {
+            padding: 10px 14px;
+            border-top: 1px solid var(--border-soft);
+            border-left: 1px solid var(--border-soft);
+        }
+
+            .movie-detail__facts div:nth-child(-n + 4) {
+                border-top: 0;
+            }
+
+            .movie-detail__facts div:nth-child(4n + 1) {
+                border-left: 0;
+            }
+
+        .movie-detail__facts dt {
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .movie-detail__facts dd {
+            margin: 2px 0 0;
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+
+    .movie-detail__footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 20px;
+        padding: 14px 24px;
+        border-top: 1px solid var(--border);
+        background: var(--surface-muted);
+    }
+
+        .movie-detail__footer .btn-ui {
+            text-decoration: none;
+        }
+
+    @@media (max-width: 767.98px) {
+        .movie-detail__facts {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+            .movie-detail__facts div:nth-child(-n + 4) {
+                border-top: 1px solid var(--border-soft);
+            }
+
+            .movie-detail__facts div:nth-child(-n + 2) {
+                border-top: 0;
+            }
+
+            .movie-detail__facts div:nth-child(4n + 1) {
+                border-left: 1px solid var(--border-soft);
+            }
+
+            .movie-detail__facts div:nth-child(2n + 1) {
+                border-left: 0;
+            }
+
+        .movie-detail__poster {
+            width: 72px;
+            height: 108px;
+        }
+
+        .movie-detail__footer {
+            flex-wrap: wrap;
+        }
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+            /** @param { string } id */
+        const byId = (id) => document.getElementById(id);
+
+        const rows = /** @type { HTMLTableRowElement[]} */ (Array.from(document.querySelectorAll('#movieRows tr')));
+        const search = /** @type { HTMLInputElement | null
+    } */ (byId('movieSearch'));
+    const category = /** @type { HTMLSelectElement | null} */ (byId('categoryFilter'));
+    const status = /** @type { HTMLSelectElement | null} */ (byId('statusFilter'));
+    const table = byId('movieTable');
+    const filterEmpty = byId('filterEmpty');
+    const tableInfo = byId('tableInfo');
+
+    // Arama, kategori ve durum filtresi (film yoksa bu kısım çalışmaz)
+    if (table && filterEmpty && tableInfo && search && category && status) {
+                /** @param { HTMLTableRowElement } row */
+        const matchesStatus = (row) => {
+            switch (status.value) {
+                case 'published': return row.dataset.published === 'true';
+                case 'draft': return row.dataset.published === 'false';
+                case 'featured': return row.dataset.featured === 'true';
+                case 'trending': return row.dataset.trending === 'true';
+                default: return true;
+            }
+        };
+
+        const filter = () => {
+            const words = search.value.trim().toLocaleLowerCase('tr');
+            let shown = 0;
+            rows.forEach((row) => {
+                const title = (row.dataset.title || '').toLocaleLowerCase('tr');
+                const match = title.includes(words)
+                    && (category.value === 'all' || row.dataset.category === category.value)
+                    && matchesStatus(row);
+                row.hidden = !match;
+                if (match) shown++;
+            });
+            table.hidden = shown === 0;
+            filterEmpty.hidden = shown > 0;
+            tableInfo.textContent = shown === rows.length
+                ? `${rows.length} film`
+                : `${rows.length} filmden ${shown} tanesi gösteriliyor`;
+        };
+        search.addEventListener('input', filter);
+        category.addEventListener('change', filter);
+        status.addEventListener('change', filter);
+    }
+
+            // Afiş yüklenemezse film ikonu görünür
+            /** @type { NodeListOf<HTMLImageElement> } */ (document.querySelectorAll('.movie-cell__poster img')).forEach((img) => {
+    const remove = () => img.remove();
+    if (img.complete && img.naturalWidth === 0) remove();
+    else img.addEventListener('error', remove);
+            });
+
+            /**
+             * Bootstrap modal olayında pencereyi açan butonu verir.
+             * @param { Event } event
+        * @returns { HTMLElement | null}
+             */
+    const opener = (event) => /** @type { { relatedTarget ?: HTMLElement } } */ (event).relatedTarget || null;
+
+    // Detay penceresi: tıklanan filmin şablonunu içine kopyalar
+    const movieModal = byId('movieModal');
+    const movieModalBody = byId('movieModalBody');
+    if (movieModal && movieModalBody) {
+        movieModal.addEventListener('show.bs.modal', (event) => {
+            const id = opener(event)?.dataset.movie;
+            const template = id ? /** @type { HTMLTemplateElement | null} */ (byId(`movie-detail-${id}`)) : null;
+        if (!template) { event.preventDefault(); return; }
+        movieModalBody.replaceChildren(template.content.cloneNode(true));
+        movieModalBody.querySelectorAll('img').forEach((img) => img.addEventListener('error', () => img.remove()));
+    });
+            }
+
+    // Silme penceresi: tıklanan filmin adını ve adresini alır
+    const deleteModal = byId('deleteModal');
+    const deleteForm = /** @type { HTMLFormElement | null} */ (byId('deleteForm'));
+    const deleteTitle = byId('deleteTitle');
+    const deleteSubmit = /** @type { HTMLButtonElement | null} */ (byId('deleteSubmit'));
+    if (deleteModal && deleteForm && deleteTitle && deleteSubmit) {
+        deleteModal.addEventListener('show.bs.modal', (event) => {
+            const button = opener(event);
+            const url = button?.dataset.url;
+            if (!button || !url) { event.preventDefault(); return; }
+            deleteForm.action = url;
+            deleteTitle.textContent = `${button.dataset.name || 'Film'} silinsin mi?`;
+        });
+        // Çift tıklamayla iki kez silme isteği gitmesin
+        deleteForm.addEventListener('submit', () => { deleteSubmit.disabled = true; });
+    }
+
+    // Sonuç bildirimi
+    const toast = byId('resultToast');
+    const bs = /** @type { any } */ (window).bootstrap;
+    if (toast && bs) bs.Toast.getOrCreateInstance(toast).show();
+        });
+</script>

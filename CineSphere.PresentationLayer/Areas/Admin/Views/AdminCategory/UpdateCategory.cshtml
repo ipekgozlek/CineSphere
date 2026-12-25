@@ -63,10 +63,10 @@
                     <div class="field">
                         <div class="field__label-row">
                             <label class="form-label" asp-for="CategoryName">Kategori adı</label>
-                            <span class="field__counter" id="nameCounter" aria-hidden="true">0 / 40</span>
+                            <span class="field__counter" id="nameCounter" aria-hidden="true">0 / 20</span>
                         </div>
                         <input class="form-control form-control--lg" asp-for="CategoryName"
-                               maxlength="40" autocomplete="off" placeholder="Örn. Bilim Kurgu"
+                               autocomplete="off" placeholder="Örn. Bilim Kurgu"
                                aria-describedby="CategoryNameHelp CategoryNameError" />
                         <p class="field__help" id="CategoryNameHelp">
                             Adres otomatik oluşur: <span class="field__slug">/genre/<span id="slugPreview">kategori-adi</span></span>
@@ -637,8 +637,8 @@
 <script>
     /* ==========================================================================
        CineNova Content Studio: category create / edit form
-       Live preview, character counter, client-side validation and a warning
-       before leaving with unsaved changes. The server validates again on POST.
+       Live preview, character counter and a warning
+       before leaving with unsaved changes. CategoryValidator.cs validates on POST.
        ========================================================================== */
     (() => {
         'use strict';
@@ -651,8 +651,7 @@
         const nameField = fields.CategoryName;
         const nameError = doc.getElementById('CategoryNameError');
         const submitButton = doc.getElementById('submitButton');
-        const MAX = Number(nameField.maxLength) || 40;
-        const NAME_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} &'\-]*$/u;
+        const MAX = 20; // CategoryValidator.cs ile aynı olmalı, yalnızca sayaçta kullanılır
 
         /* Address preview: Turkish letters become their Latin pair */
         const TR_MAP = Object({ ç: 'c', ğ: 'g', ı: 'i', İ: 'i', ö: 'o', ş: 's', ü: 'u', Ç: 'c', Ğ: 'g', Ö: 'o', Ş: 's', Ü: 'u' });
@@ -689,36 +688,18 @@
             counter.classList.toggle('is-near', nameField.value.length >= MAX - 5);
         };
 
-        /* Validation ============================================================= */
-        const nameMessage = () => {
-            const name = cleanName();
-            if (!name) return 'Kategori adı zorunludur.';
-            if (name.length < 2) return 'Kategori adı en az 2 karakter olmalıdır.';
-            if (name.length > MAX) return `Kategori adı en fazla ${MAX} karakter olabilir.`;
-            if (!NAME_PATTERN.test(name)) return 'Yalnızca harf, rakam, boşluk, kısa çizgi, kesme işareti ve & kullanabilirsiniz.';
-            return '';
-        };
-
-        const showNameError = (message = '') => {
-            nameError.textContent = message;
-            if (message) nameField.setAttribute('aria-invalid', 'true');
-            else nameField.removeAttribute('aria-invalid');
-        };
-
-        // A message from the server is already in the span after a failed POST
-        if (nameError.textContent.trim()) nameField.setAttribute('aria-invalid', 'true');
-
-        let triedToSubmit = false;
+        /* Errors ================================================================= */
+        // Kurallar tek yerde: CategoryValidator.cs. Mesajlar kaydedince sunucudan gelir,
+        // kullanıcı yazmaya başlayınca silinir.
+        if (nameError.textContent.trim()) {
+            nameField.setAttribute('aria-invalid', 'true');
+            nameField.focus();
+        }
 
         nameField.addEventListener('input', () => {
             renderPreview();
-            // Before the first save attempt only clear errors, never add them while typing
-            const message = nameMessage();
-            if (triedToSubmit || !message) showNameError(message);
-        });
-
-        nameField.addEventListener('blur', () => {
-            if (nameField.value.trim()) showNameError(nameMessage());
+            nameError.textContent = '';
+            nameField.removeAttribute('aria-invalid');
         });
 
         form.addEventListener('change', renderPreview);
@@ -735,16 +716,8 @@
         });
 
         /* Submit ================================================================= */
-        form.addEventListener('submit', (event) => {
-            triedToSubmit = true;
+        form.addEventListener('submit', () => {
             nameField.value = cleanName();
-            const message = nameMessage();
-            showNameError(message);
-            if (message) {
-                event.preventDefault();
-                nameField.focus();
-                return;
-            }
             // Prevent a second click from creating the category twice
             submitting = true;
             submitButton.disabled = true;
