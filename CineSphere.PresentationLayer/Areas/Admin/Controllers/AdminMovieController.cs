@@ -41,5 +41,10 @@ namespace CineSphere.PresentationLayer.Areas.Admin.Controllers
             _movieService.TCreate(movie);
             return RedirectToAction("MovieList");
         }
+        public IActionResult MovieListWithCategory()
+        { 
+         var values = _movieService.TGetAllMoviesWithCategory();
+            return View(values);
+        }
     }
 }
